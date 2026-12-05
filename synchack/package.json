@@ -20,7 +20,8 @@
     "typecheck": "tsc",
     "invariant:check-service": "node server/invariant-check.ts",
     "invariant:bench": "node ../evaluation/run.ts",
-    "invariant:verify-audit": "node server/invariant-verify-audit.ts"
+    "invariant:verify-audit": "node server/invariant-verify-audit.ts",
+    "invariant:git": "node git/invariant-git.ts"
   },
   "dependencies": {
     "ink": "^7.1.1",
