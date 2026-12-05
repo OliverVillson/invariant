@@ -11,6 +11,24 @@ npm test                      # all tests, including test/gate.test.ts
 ./scripts/two-client-demo.sh  # macOS/Linux: real host, mock service, two clients, temp folders
 ```
 
+## Demo in one command
+
+```sh
+scripts/demo.sh play    # starts everything, plays demo steps 1, 2, 4, 5 with checks, then stops
+scripts/demo.sh start   # starts everything and leaves it running, for the live demo
+scripts/demo.sh stop    # stops what it started
+scripts/demo.sh reset   # stops, and deletes the demo folder
+```
+
+It runs the gated host (port 8788), the MOCK decision service (8102) and three CLI clients, `admin`,
+`alice` (frontend/) and `bob` (backend/), in `$TMPDIR/invariant-demo`. `start` also writes
+`connection.json` there and prints how to open the Security Center on it. `play` checks that:
+bob has the project; alice's frontend edit reaches bob; her backend edit and a protected
+`frontend/package.json` do not, and the block is logged; after the admin stops her writes her next safe
+edit does not reach bob, and after restoring it does. Ports and folder: `INVARIANT_PORT`,
+`INVARIANT_MOCK_PORT`, `INVARIANT_DEMO`. Step 3 (prompt injection) and step 6 (measurements) need the
+real detector and are not in it. Every decision comes from the mock.
+
 By hand, in two terminals:
 
 ```sh
