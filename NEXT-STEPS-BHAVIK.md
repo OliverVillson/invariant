@@ -3,6 +3,9 @@
 From Nolann, 5 December 2026. Nolann covers persons 1 and 3 in the meantime. You own `policy/` and
 `docs/threat-model.md`. Everything below is in this shared folder.
 
+This handoff records the state before Bhavik's engine was integrated. The decision service now uses his
+engine by default. See [the current policy guide](policy/README.md) for both engine configurations.
+
 ## Where we are
 
 - The project is **Track 4, INVARIANT × SyncHack** (plan: `docs/order-of-operations.txt`). Your note from last

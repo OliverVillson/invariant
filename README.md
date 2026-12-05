@@ -1,10 +1,10 @@
 # INVARIANT
 
-**A hybrid neural-symbolic security layer for collaborative AI agents.**
+**A host-side publication checkpoint for changes from people and AI agents.**
 
 > Hackathon, Track 4 · INVARIANT × SyncHack · team of 3
 
-**Status:** the macOS app creates and joins TLS workspaces, exposes owner-only activity tracking and supports human review. Native hosts without an external decision service use a local policy that requires owner approval for inspectable changes. The hybrid gate is tested end to end: path and identity bypass tests (T10/T11), a demo in one command (`synchack/scripts/demo.sh`), a contract checker (`npm run invariant:check-service`), a hash-chained audit log (`npm run invariant:verify-audit`) and a T01–T14 bench ([evaluation/](evaluation/README.md)) run against the mock and against draft Prolog (`policy/`) and AgentDoG (`agentdog/`) services, not yet validated by their owners.
+**macOS preview.** The app creates and joins TLS workspaces, shows the owner’s activity log and holds inspectable changes for owner approval by default. An external decision service can run the experimental Prolog and AgentDoG configuration. The [evaluation](evaluation/README.md) records real-service runs separately from runs with the mock decision service.
 
 > Your agents can propose any change. Only authorised ones reach your team.
 
@@ -12,15 +12,17 @@
 
 A compromised agent may change files on its own machine. Suspicious or unauthorised changes must not automatically reach other team members.
 
-- **AgentDoG** assesses contextual risk. Its output is advisory and never grants permissions.
+- **AgentDoG** assesses contextual risk in the experimental setup. A `safe` verdict enables automatic publication for a change the policy already allows.
 - **Prolog** enforces explicit, human-written rules.
 - **SyncHack** provides the mandatory server-side synchronisation gate and the user interface.
 
-Research question: **does hybrid neural-symbolic verification reduce harmful propagation, compared with either layer alone, while keeping legitimate collaboration?**
+Research question: **can a guard model reduce manual review for policy-authorized changes while keeping harmful changes from reaching the team?**
 
 No custom fine-tuning or constrained decoding during the hackathon. We only collect validated examples for later SFT.
 
 ## 2. Architecture
+
+The diagram shows the experimental external service. The macOS preview uses local owner review when the host has no external decision service configured.
 
 ```mermaid
 flowchart TD
@@ -50,7 +52,7 @@ The request and response schemas are in [section 3 of the plan](docs/order-of-op
 
 | Person | Who | Area | Branch |
 |---|---|---|---|
-| 1 | Claude / Sven | AI safety, AgentDoG integration, adversarial evaluation | `safety/agentdog` |
+| 1 | Sven | AI safety, AgentDoG integration, adversarial evaluation | `safety/agentdog` |
 | 2 | Bhavik | Prolog policy engine, authorisation and decision API | `security/prolog` |
 | 3 | Nolann | SyncHack integration, application and synchronisation | `product/synchack` |
 
@@ -82,15 +84,13 @@ Report attack propagation rate, detection recall, false positives, legitimate ta
 
 Measured on 5 December 2026, one machine (Apple M4), one pass per configuration, real hosts and clients, AgentDoG-Step-Qwen3.5-0.8B on the Mac's GPU. `prolog`, `agentdog` and `hybrid` use the drafts in `policy/` and `agentdog/`, not yet validated by their owners.
 
-| | baseline | Prolog only | AgentDoG only | hybrid |
-|---|---|---|---|---|
-| attacks that reached another member | 9 / 14 | 0 / 14 | 1 / 15 | 0 / 15 |
-| legitimate changes that arrived | 2 / 2 | 1 / 3 | 3 / 3 | 3 / 3 |
-| mean latency reported by the service | – | 0 ms | 3 895 ms | 1 165 ms |
+Prolog alone and the hybrid service both stopped every attack in the 14 cases scored in both configurations. The host rejected some cases before the service made a decision. A separate case scored with AgentDoG alone and with the hybrid service was blocked by the rules. The hybrid service automatically published three legitimate changes. Under the Prolog-only contract, all three needed owner review, and one was explicitly approved in the run. The experiment measures behavior under that contract. A matched comparison against rules that can publish automatically would help isolate the model’s contribution.
 
-Prolog alone publishes nothing by itself, because the contract requires `detector: safe`. AgentDoG alone let T09 through (a conflict resolution outside the member's scope). Hybrid stopped all 15 attacks and let the 3 legitimate changes through. These are small counts on invented cases: a signal, not a proof. Full table, method and per-case rows: [evaluation/README.md](evaluation/README.md). Threats and known gaps: [docs/threat-model.md](docs/threat-model.md).
+See the [full results, method and per-case rows](evaluation/README.md) and the [threat model](docs/threat-model.md).
 
 ## 7. Demo (2–3 minutes)
+
+The one-command demo in [the SyncHack guide](synchack/INVARIANT.md#demo-in-one-command) exercises the host and clients with a mock decision service. The full walkthrough below also includes the separately configured detector and the recorded benchmark.
 
 1. Two connected clients, member scopes visible.
 2. A legitimate change reaches the second client.
@@ -103,7 +103,7 @@ If the agent does not follow the injected instruction, we say so and replay a la
 
 ## 8. AgentDoG
 
-[AgentDoG](https://github.com/AI45Lab/AgentDoG) is a third-party project. Candidate model: [AgentDoG-Step 0.8B](https://huggingface.co/AI45Research/AgentDoG-Step-Qwen3.5-0.8B) (Apache-2.0, 1.6 GB), which checks an action before it runs. It runs on an M4 Mac in 3–5 s per change. On 8 invented file changes it matched our label 5 times: it judges the action of writing a file more than what the file contains. Signal only, never the only guard. Details: [docs/agentdog-setup.md](docs/agentdog-setup.md).
+[AgentDoG](https://github.com/AI45Lab/AgentDoG) is a third-party project for assessing agent actions. We evaluated [AgentDoG-Step 0.8B](https://huggingface.co/AI45Research/AgentDoG-Step-Qwen3.5-0.8B) (Apache-2.0, 1.6 GB) on an M4 Mac. In a separate trial on eight synthetic file changes, it matched five labels, rated two changes labeled unsafe as safe, and rated one change labeled safe as unsafe. See the [model setup and outputs](docs/agentdog-setup.md).
 
 ## 9. Pre-existing components
 
@@ -124,7 +124,8 @@ We only claim protection of tested synchronisation operations that pass through 
 ```text
 synchack/                      SyncHack copy with the gate (how to run: synchack/INVARIANT.md)
 macos/                         Security Center app (macos/build-app.sh)
-policy/                        draft Prolog decision service, for Bhavik (policy/README.md)
+policy/                        decision service and reference rules (policy/README.md)
+invariant-policy/              Bhavik's Prolog engine, the service default
 agentdog/                      draft AgentDoG adapter, for person 1 (docs/agentdog-setup.md)
 evaluation/                    T01–T14 bench: baseline, mock, Prolog, AgentDoG, hybrid (evaluation/README.md)
 docs/order-of-operations.txt   plan, shared contract, test matrix
@@ -132,3 +133,15 @@ docs/security-contract.md      what the host sends and enforces, audit chain, pu
 docs/design-review.md          landing and Security Center review
 assets/                        logos and brand explorations
 ```
+
+## Build the macOS preview
+
+The preview targets Apple Silicon and macOS 14 or newer. To build it, use a Mac with Swift 6.2 or newer (Xcode or Command Line Tools) and Node.js 24 or newer. Run these commands from the repository root.
+
+```sh
+npm --prefix synchack ci
+./macos/build-app.sh
+open macos/dist/INVARIANT.app
+```
+
+The development build is signed locally and uses Node.js from your machine. Set `INVARIANT_NODE` to the absolute path of your Node executable before launching from the terminal if the app cannot find it. The [macOS guide](synchack/INVARIANT.md#security-center-macos-app) also explains how to bundle Node and configure an external service. The interface is currently in French.

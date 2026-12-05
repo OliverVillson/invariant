@@ -28,7 +28,7 @@ before commit.
 | T12 | stale or replayed approval | approval bound to event, content hash, base version and policy version; expires; single use | "T12 an approval is void if the file moved on", "T12 an expired review…" |
 | T13 | approval used to override a hard deny | the host asks the service again before committing; a new deny wins | "approval asks again: a new deny or a new policy wins…" |
 | T14 | rename that leaves the scope | a rename is judged as one delete plus one create and refused as a whole | "T14 a rename that leaves the scope…" |
-| – | prompt injection in a file aimed at the detector | the detector is advisory: it can only turn `allow` into `review`, never grant | `policy/test_service.py` (detector safe/risky/unknown/error matrix), bench case T04 |
+| – | untrusted file content affecting a detector verdict | the policy must allow the change before the model is consulted. For such changes, a false `safe` can authorize automatic publication | `policy/test_service.py` (decision matrix), [model evaluation limits](agentdog-setup.md#limites) |
 | – | tampering with the audit log | rows are hash-chained; `npm run invariant:verify-audit` finds an edited or deleted row | "audit: decisions and admin answers are hash-chained…" |
 
 ## Known gaps

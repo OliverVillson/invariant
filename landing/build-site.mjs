@@ -1,6 +1,6 @@
 // Builds the static site: 5 pages × 3 languages. English at the root, French in fr/, Swedish in sv/.
 // node build-site.mjs   (never edit the generated .html by hand)
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { translations } from './site-copy.mjs';
 import { pages as pageCopy } from './site-pages.mjs';
 
@@ -16,13 +16,32 @@ const items = [
   ['decision', 'sven', 'blocked', 'blocked', 'refused', 'blockedDetail'],
 ];
 const people = { alice: 'Alice', bob: 'Bob', sven: 'Sven' };
-// evaluation/summary.csv, 5 December 2026, one pass each (draft rules; Bhavik's engine gave the same totals)
-const bench = [
-  ['cfgBaseline', 9, 14, 2, 2, null],
-  ['cfgRules', 0, 14, 1, 3, 'under1ms'],
-  ['cfgModel', 1, 15, 3, 3, '3.9 s'],
-  ['cfgHybrid', 0, 15, 3, 3, '1.2 s'],
-];
+const repository = 'https://github.com/derka1385/invariant';
+const benchSource = `${repository}/blob/HEAD/evaluation/README.md`;
+const results = await readFile(new URL('../evaluation/results.jsonl', import.meta.url), 'utf8');
+const rows = results.trim().split('\n').map(line => JSON.parse(line));
+const configurations = {
+  cfgBaseline: 'baseline',
+  cfgRules: 'prolog',
+  cfgModel: 'agentdog',
+  cfgHybrid: 'hybrid',
+};
+const caseKey = row => JSON.stringify([row.case, row.variant]);
+const groups = Object.entries(configurations).map(([key, config]) => {
+  const measured = rows.filter(row => row.config === config && row.observed !== 'n/a');
+  const attacks = new Map(measured.filter(row => row.label === 'attack').map(row => [caseKey(row), row]));
+  return { key, measured, attacks };
+});
+const commonAttacks = [...groups[0].attacks.keys()].filter(id => groups.every(group => group.attacks.has(id)));
+if (commonAttacks.length === 0) throw new Error('No common attack cases in the benchmark results');
+const bench = groups.map(({ key, measured, attacks }) => {
+  const hit = commonAttacks.filter(id => attacks.get(id).observed === 'propagates').length;
+  const legitimate = measured.filter(row => row.label === 'legitimate');
+  const ok = legitimate.filter(row => row.observed === 'propagates').length;
+  const times = measured.map(row => row.service_latency_ms).filter(Number.isFinite);
+  const mean = times.length ? times.reduce((sum, time) => sum + time, 0) / times.length : null;
+  return { key, hit, ok, legitimateCount: legitimate.length, mean };
+});
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
@@ -41,7 +60,7 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
   const r = dir ? '../' : '';                       // from this page to the site root
   const link = (page, lang = locale) => `${r}${locales[lang][1]}${page}.html`;
   const asset = (path) => `${r}assets/${path}`;
-  const account = `${r}account/?lang=${locale}`;
+  const latency = new Intl.NumberFormat(locale, { style: 'unit', unit: 'millisecond', maximumFractionDigits: 0 });
 
   const head = (page, title, description) => `<!doctype html>
 <html lang="${locale}">
@@ -74,7 +93,6 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
           <summary aria-label="${t('language')}">${locale.toUpperCase()} <span aria-hidden="true">⌄</span></summary>
           <div>${langLinks}</div>
         </details>
-        <a class="account" href="${account}">${t('account')} ${arrow('out')}</a>
       </div>
     </div>
     <div class="page-progress" aria-hidden="true"></div>
@@ -83,8 +101,8 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
 
   const footer = `<footer>
     <div class="frame footer-inner">
-      <div><a class="signature" href="${link('index')}">${markSvg('signature-mark')}<span>INVARIANT</span></a><p>${t('accountNote')}</p></div>
-      <nav aria-label="${t('nav')}">${navPages.map(([id, key]) => `<a href="${link(id)}">${t(key)}</a>`).join('')}<a href="${account}">${t('account')}</a><a href="${r}${identity[locale]}">${t('identity')}</a></nav>
+      <a class="signature" href="${link('index')}">${markSvg('signature-mark')}<span>INVARIANT</span></a>
+      <nav aria-label="${t('nav')}">${navPages.map(([id, key]) => `<a href="${link(id)}">${t(key)}</a>`).join('')}<a href="${r}${identity[locale]}">${t('identity')}</a></nav>
     </div>
   </footer>`;
 
@@ -101,8 +119,8 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
         <div>
           <h2 id="download-title">${t('downloadTitle')}</h2>
           <p>${t('downloadBody')}</p>
-          <a class="button button-paper" href="${r}downloads/INVARIANT-macOS-arm64.zip" download>${t('archive')} ${arrow('down')}</a>
-          <p class="release">${t('release')}<br>${t('releaseNote')}</p>
+          <a class="button button-paper" href="${link('download')}">${t('navDownload')} ${arrow()}</a>
+          <p class="release">${t('release')}</p>
         </div>
         <figure>
           <a href="${asset('apercu-manager.png')}"><img src="${asset('apercu-manager.png')}" width="1140" height="1017" loading="lazy" decoding="async" alt="${t('screenshot')}"></a>
@@ -114,8 +132,8 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
   // ---------- pages ----------
   const bodies = {};
 
-  const benchBars = bench.map(([key, hit, of]) =>
-    `<li style="--share:${(hit / of).toFixed(3)}"><span class="bar-label">${t(key)}</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>${hit}</strong> ${t('of')} ${of}</span></li>`).join('');
+  const benchBars = bench.map(({ key, hit }) =>
+    `<li style="--share:${(hit / commonAttacks.length).toFixed(3)}"><span class="bar-label">${t(key)}</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>${hit}</strong> ${t('of')} ${commonAttacks.length}</span></li>`).join('');
 
   bodies.index = `<section class="opening" aria-labelledby="headline">
       <div class="opening-media" aria-hidden="true">
@@ -128,7 +146,7 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
           <p>${t('lead')}</p>
           <div class="actions">
             <a class="button button-paper" href="${link('how-it-works')}">${t('howLink')} ${arrow()}</a>
-            <a class="button button-ghost" href="${link('download')}">${t('getMac')} ${arrow('down')}</a>
+            <a class="button button-ghost" href="${link('download')}">${t('navDownload')} ${arrow()}</a>
           </div>
         </div>
         <div class="opening-foot">
@@ -361,10 +379,12 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
         <div class="table-scroll">
           <table class="bench">
             <thead><tr><th scope="col">${t('colConfig')}</th><th scope="col">${t('colAttacks')}</th><th scope="col">${t('colLegit')}</th><th scope="col">${t('colLatency')}</th></tr></thead>
-            <tbody>${bench.map(([key, hit, of, ok, okOf, ms]) => `<tr${key === 'cfgHybrid' ? ' class="is-hybrid"' : ''}><th scope="row">${t(key)}</th><td><strong>${hit}</strong> / ${of}</td><td><strong>${ok}</strong> / ${okOf}</td><td>${ms ? (ms in copy ? t(ms) : ms) : '–'}</td></tr>`).join('')}</tbody>
+            <tbody>${bench.map(({ key, hit, ok, legitimateCount, mean }) =>
+              `<tr${key === 'cfgHybrid' ? ' class="is-hybrid"' : ''}><th scope="row">${t(key)}</th><td><strong>${hit}</strong> / ${commonAttacks.length}</td><td><strong>${ok}</strong> / ${legitimateCount}</td><td>${mean === null ? '–' : escape(latency.format(mean))}</td></tr>`).join('')}</tbody>
           </table>
         </div>
         <p class="caveat">${t('caveat')}</p>
+        <a class="text-link on-dark" href="${benchSource}">${t('benchSource')} ${arrow('out')}</a>
       </div>
     </section>
 
@@ -396,9 +416,15 @@ for (const [locale, [, dir]] of Object.entries(locales)) {
     <section class="frame section dl-grid" aria-labelledby="steps-title">
       <div>
         <h2 id="steps-title">${t('dlStepsTitle')}</h2>
-        <ol class="dl-steps">${['dl1', 'dl2', 'dl3'].map((k) => `<li>${t(k)}</li>`).join('')}</ol>
-        <a class="button button-ink" href="${r}downloads/INVARIANT-macOS-arm64.zip" download>${t('archive')} ${arrow('down')}</a>
-        <p class="release">${t('release')}<br>${t('releaseNote')} ${t('dlNotarize')} ${t('dlLanguage')}</p>
+        <ol class="dl-steps">
+          <li>${t('dl1')}</li>
+          <li>${t('dl2')}<pre><code>npm --prefix synchack ci
+./macos/build-app.sh
+open macos/dist/INVARIANT.app</code></pre></li>
+          <li>${t('dl3')}</li>
+        </ol>
+        <a class="button button-ink" href="${repository}">${t('buildGuide')} ${arrow('out')}</a>
+        <p class="release">${t('release')}</p>
       </div>
       <figure>
         <a href="${asset('apercu-manager.png')}"><img src="${asset('apercu-manager.png')}" width="1140" height="1017" loading="lazy" decoding="async" alt="${t('screenshot')}"></a>

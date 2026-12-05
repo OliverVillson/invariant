@@ -20,13 +20,12 @@
     <div class="frame bar">
       <a class="signature" href="../fr/index.html" aria-current="page"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
       <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
-      <nav class="primary" id="primary" aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Télécharger</a></nav>
+      <nav class="primary" id="primary" aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Aperçu macOS</a></nav>
       <div class="utilities">
         <details class="locale">
           <summary aria-label="Langue">FR <span aria-hidden="true">⌄</span></summary>
           <div><a href="../index.html" lang="en" hreflang="en" >English</a><a href="../fr/index.html" lang="fr" hreflang="fr" aria-current="page">Français</a><a href="../sv/index.html" lang="sv" hreflang="sv" >Svenska</a></div>
         </details>
-        <a class="account" href="../account/?lang=fr">Compte web <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
       </div>
     </div>
     <div class="page-progress" aria-hidden="true"></div>
@@ -44,7 +43,7 @@
           <p>Un espace de travail pour ton équipe et ses agents. Les modifications passent par un contrôle avant de se retrouver chez les autres.</p>
           <div class="actions">
             <a class="button button-paper" href="../fr/how-it-works.html">Suivre un changement <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-            <a class="button button-ghost" href="../fr/download.html">Télécharger pour macOS <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
+            <a class="button button-ghost" href="../fr/download.html">Aperçu macOS <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
           </div>
         </div>
         <div class="opening-foot">
@@ -57,10 +56,10 @@
     <section class="frame section thesis" id="threshold" aria-labelledby="thesis-title">
       <div class="thesis-head">
         <h2 id="thesis-title">Rien n’arrive à l’équipe sans passer le seuil.</h2>
-        <p>Chaque changement de ton équipe ou de ses agents passe d’abord par l’hôte. Des règles écrites par des humains décident qui peut écrire où. Un modèle de garde cherche le risque dans ce que les règles autorisent. Ensuite seulement, le changement est partagé.</p>
+        <p>Les changements proposés passent d’abord par l’hôte. Dans l’aperçu macOS, le responsable valide les changements qu’il peut examiner avant leur partage.</p>
       </div>
       <ol class="layers">
-        <li data-layer="rules"><span class="layer-glyph" aria-hidden="true"></span><h3>Règles</h3><p>Des couloirs dont personne ne sort : dossiers, fichiers protégés, membres révoqués. Ce qui n’est pas prouvé autorisé est refusé.</p></li><li data-layer="model"><span class="layer-glyph" aria-hidden="true"></span><h3>Modèle de garde</h3><p>Il juge ce qui reste dans le couloir mais paraît anormal. Il peut retenir un changement pour revue, jamais en laisser passer un seul.</p></li><li data-layer="human"><span class="layer-glyph" aria-hidden="true"></span><h3>Toi</h3><p>Examine ce qui a été retenu et approuve-le une fois, ou arrête les écritures d’un membre ou de toute l’équipe.</p></li>
+        <li data-layer="rules"><span class="layer-glyph" aria-hidden="true"></span><h3>Contrôles de l’hôte</h3><p>L’hôte vérifie l’expéditeur et le chemin. Il bloque les écritures suspendues et celles des membres révoqués.</p></li><li data-layer="model"><span class="layer-glyph" aria-hidden="true"></span><h3>Modèle de garde expérimental</h3><p>Un service configuré séparément peut utiliser Prolog et AgentDoG. Pour un changement autorisé par les règles, un verdict sûr permet sa publication sans validation du responsable.</p></li><li data-layer="human"><span class="layer-glyph" aria-hidden="true"></span><h3>Toi</h3><p>Examine ce qui a été retenu et approuve-le une fois, ou arrête les écritures d’un membre ou de toute l’équipe.</p></li>
       </ol>
       <a class="text-link" href="../fr/how-it-works.html">Suivre un changement <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
     </section>
@@ -69,26 +68,26 @@
       <div class="frame section results-grid">
         <div>
           <h2 id="results-title">Mesuré, pas promis.</h2>
-          <p>Attaques arrivées chez un autre membre, sur un passage complet avec des cas inventés.</p>
+          <p>Attaques parvenues à un autre membre dans les scénarios synthétiques évalués dans les quatre configurations.</p>
           <a class="text-link on-dark" href="../fr/research.html#benchmark">Lire le banc d’essai <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
         </div>
-        <ol class="bars" data-bars><li style="--share:0.643"><span class="bar-label">Synchro simple, sans contrôle</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>9</strong> sur 14</span></li><li style="--share:0.000"><span class="bar-label">Règles seules</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>0</strong> sur 14</span></li><li style="--share:0.067"><span class="bar-label">Modèle de garde seul</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>1</strong> sur 15</span></li><li style="--share:0.000"><span class="bar-label">Règles + modèle de garde</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>0</strong> sur 15</span></li></ol>
+        <ol class="bars" data-bars><li style="--share:0.615"><span class="bar-label">Synchro simple, sans contrôle</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>8</strong> sur 13</span></li><li style="--share:0.000"><span class="bar-label">Règles seules</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>0</strong> sur 13</span></li><li style="--share:0.000"><span class="bar-label">Modèle de garde seul</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>0</strong> sur 13</span></li><li style="--share:0.000"><span class="bar-label">Règles + modèle de garde</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>0</strong> sur 13</span></li></ol>
       </div>
     </section>
 
     <section class="frame section explore" aria-labelledby="explore-title">
       <h2 id="explore-title">Pour aller plus loin.</h2>
       <ul class="explore-list">
-        <li><a href="../fr/product.html"><strong>Produit</strong><span>La carte manager, les invitations et le film d’ouverture.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li><li><a href="../fr/how-it-works.html"><strong>Fonctionnement</strong><span>Le trajet d’un changement, étape par étape.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li><li><a href="../fr/research.html"><strong>Recherche</strong><span>Le banc d’essai, ses limites et ce qui reste un brouillon.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li><li><a href="../fr/download.html"><strong>Télécharger</strong><span>L’aperçu macOS pour Apple Silicon.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li>
+        <li><a href="../fr/product.html"><strong>Produit</strong><span>La carte manager, les invitations et le film d’ouverture.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li><li><a href="../fr/how-it-works.html"><strong>Fonctionnement</strong><span>Le trajet d’un changement, étape par étape.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li><li><a href="../fr/research.html"><strong>Recherche</strong><span>Le banc d’essai, ses limites et ce qui reste un brouillon.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li><li><a href="../fr/download.html"><strong>Aperçu macOS</strong><span>L’aperçu macOS pour Apple Silicon.</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></li>
       </ul>
     </section>
     <section class="final-band" id="download" aria-labelledby="download-title">
       <div class="frame section final-grid">
         <div>
           <h2 id="download-title">Ton premier espace sur Mac.</h2>
-          <p>Ouvre l’app, puis crée un espace ou rejoins le tien. Clique sur « Explorer le suivi » pour voir la carte manager avec des données d’exemple.</p>
-          <a class="button button-paper" href="../downloads/INVARIANT-macOS-arm64.zip" download>Télécharger INVARIANT <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
-          <p class="release">Aperçu 0.2 · Apple Silicon · macOS 14+ · Moteur embarqué<br>Build de développement signé localement, sans notarisation Apple.</p>
+          <p>Compile l’aperçu localement, puis crée ou rejoins un espace. L’interface macOS est en français.</p>
+          <a class="button button-paper" href="../fr/download.html">Aperçu macOS <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+          <p class="release">Aperçu développeur · Apple Silicon · macOS 14+</p>
         </div>
         <figure>
           <a href="../assets/apercu-manager.png"><img src="../assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="Carte macOS en démonstration : membres, contrôle de synchronisation, stockage et base de données."></a>
@@ -100,8 +99,8 @@
 
   <footer>
     <div class="frame footer-inner">
-      <div><a class="signature" href="../fr/index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>Le compte web est distinct de l’accès aux espaces macOS, qui passe par une invitation.</p></div>
-      <nav aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Télécharger</a><a href="../account/?lang=fr">Compte web</a><a href="../identite.html">Voir l’identité visuelle</a></nav>
+      <a class="signature" href="../fr/index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
+      <nav aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Aperçu macOS</a><a href="../identite.html">Voir l’identité visuelle</a></nav>
     </div>
   </footer>
 </body>
