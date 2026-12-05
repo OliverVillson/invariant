@@ -33,15 +33,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npx tsc --noEmit
-      - name: Wait for Bonjour (the invite tests discover peers with dns-sd)
-        run: ../ci/wait-for-bonjour.sh 120
-      - name: DEBUG dns-sd
-        run: |
-          hostname; node -e "console.log(require('os').hostname())"; ifconfig | grep -E 'inet |flags' | head -20
-          dns-sd -R "Giles ($(hostname))" _synchack._tcp local 8787 & a=$!
-          (dns-sd -B _synchack._tcp > /tmp/b.log 2>&1 &) ; sleep 6; cat /tmp/b.log
-          dns-sd -L "Giles ($(hostname))" _synchack._tcp local > /tmp/l.log 2>&1 & sleep 4; cat /tmp/l.log; kill $a || true
-          node --test --test-reporter=spec test/invite.test.ts || true
+      # Bonjour instance names are capped at 63 bytes. The runner's hostname is about 66 characters, so
+      # "Giles (<hostname>)" reached peers truncated and the invite tests never saw each other.
+      # A real Mac's name is short; give the runner one.
+      - name: Short hostname for Bonjour
+        run: sudo scutil --set HostName ci-mac && sudo hostname ci-mac && hostname
       - name: Tests
         run: npm test
       - name: Git gate tests
