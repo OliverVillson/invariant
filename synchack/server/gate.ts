@@ -1,8 +1,8 @@
 // INVARIANT sync gate: nothing becomes a version, a conflict or a broadcast without an "allow".
 // Contract: docs/security-contract.md. Any doubt (timeout, bad answer, unreadable content) is not "allow".
 
-import type { DatabaseSync } from 'node:sqlite'
-import { randomUUID } from 'node:crypto'
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
+import { createHash, randomUUID } from 'node:crypto'
 import { Busy, type Device, type Store, type Write } from './store.ts'
 import type { Hash, OpResult, ServerMsg } from '../shared/protocol.ts'
 import { secret } from '../shared/paths.ts'
@@ -12,7 +12,10 @@ export interface DecisionRequest {
   event_id: string
   org_id: string
   workspace_id: string
+  /** The member's display name, chosen at join time. */
   member_id: string
+  /** Made up by the host when the member joined: stable, unguessable, never reused. Prefer it in policy facts. */
+  member_key: string | null
   operation: 'create' | 'modify' | 'delete'
   path: string
   /** `path` in lower case (NFC): the same file on a Mac. Policy rules should match on this. */
@@ -63,6 +66,9 @@ interface Row {
 }
 
 const MAX_DIFF = 8000
+/** Content refused (held, never published) is deleted this long after its last decision. */
+export const PURGE_AFTER = 7 * 24 * 60 * 60_000
+const DAY = 24 * 60 * 60_000
 export const APPROVAL_TTL = 60 * 60_000
 /** Suspending this "device" stops every write in the project: the emergency stop. */
 export const EVERYONE = '*'
@@ -124,6 +130,9 @@ export class Gate {
     // append-only: what the admin did with a review. A change (its key) is answered once.
     this.db.exec('create table if not exists approvals (id integer primary key, project text not null, at integer not null, admin text not null, key text not null, action text not null, outcome text not null, event_id text not null)')
     this.db.exec('create table if not exists suspended (project text not null, device text not null, by text not null, at integer not null, primary key (project, device))')
+    // each audit row carries sha256(previous row's chain + the row): an edited or removed row breaks the chain
+    for (const table of Object.keys(AUDIT))
+      if (!(this.db.prepare(`pragma table_info(${table})`).all() as { name: string }[]).some(c => c.name === 'chain')) this.db.exec(`alter table ${table} add column chain text`)
   }
 
   /** The audit log, newest first. With `device`, only that member's own entries. */
@@ -321,7 +330,33 @@ export class Gate {
   }
 
   private logApproval(me: Device, key: string, action: string, outcome: string, event: string) {
-    this.db.prepare('insert into approvals (project, at, admin, key, action, outcome, event_id) values (?, ?, ?, ?, ?, ?, ?)').run(me.project, Date.now(), me.name, key, action, outcome, event)
+    this.append('approvals', [me.project, Date.now(), me.name, key, action, outcome, event])
+  }
+
+  /** Inserts an audit row with its link in the chain. Synchronous: no other row can slip in between. */
+  private append(table: keyof typeof AUDIT, row: SQLInputValue[]) {
+    const cols = AUDIT[table]
+    const prev = (this.db.prepare(`select chain from ${table} where project = ? and chain is not null order by id desc limit 1`).get(row[0]) as { chain: string } | undefined)?.chain ?? ''
+    this.db.prepare(`insert into ${table} (${cols.join(', ')}, chain) values (${cols.map(() => '?').join(', ')}, ?)`).run(...row, link(prev, row))
+  }
+
+  /**
+   * Deletes content that was refused or held more than PURGE_AFTER ago and never published: not in any
+   * version, head or conflict, and not sent again since. Each deletion is written to the audit log.
+   */
+  purgeRefused(now = Date.now()) {
+    const cutoff = now - PURGE_AFTER
+    const rows = this.db
+      .prepare(`select project, hash from decisions d where outcome = 'held' and hash is not null group by project, hash
+        having max(at) < ? and not exists (select 1 from decisions e where e.project = d.project and e.hash = d.hash and e.outcome <> 'held')`)
+      .all(cutoff) as { project: string; hash: Hash }[]
+    let purged = 0
+    for (const { project, hash } of rows)
+      if (this.store.deleteUnpublishedBlob(project, hash)) {
+        this.append('approvals', [project, now, 'host', hash, 'purge', `refused content older than ${PURGE_AFTER / DAY} days deleted`, ''])
+        purged++
+      }
+    return purged
   }
 
   private async ask(me: Device, w: Change, diff: string | null, source: 'sync' | 'conflict_resolution') {
@@ -331,6 +366,7 @@ export class Gate {
       org_id: this.org,
       workspace_id: this.store.projectName(me.project),
       member_id: me.name,
+      member_key: this.store.memberKey(me.project, me.device),
       operation: w.to === null ? 'delete' : w.from === null ? 'create' : 'modify',
       path: w.path,
       path_key: w.path.normalize('NFC').toLowerCase(),
@@ -382,10 +418,44 @@ export class Gate {
     const key = keyOf(me.device, w)
     // a retried half of a rename stays tied to its other half
     const grp = j.group ?? (this.db.prepare('select grp from decisions where project = ? and key = ? and grp is not null limit 1').get(me.project, key) as { grp: string } | undefined)?.grp ?? null
-    this.db
-      .prepare('insert into decisions (project, at, device, member, path, base_version, previous, hash, event_id, decision, reason, response, outcome, key, grp, approvable) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(me.project, Date.now(), me.device, me.name, w.path, w.version, w.from, w.to, j.event, j.verdict, j.reason, JSON.stringify(j.response), outcome, key, grp, source === 'sync' && !w.held ? 1 : 0)
+    this.append('decisions', [me.project, Date.now(), me.device, me.name, w.path, w.version, w.from, w.to, j.event, j.verdict, j.reason, JSON.stringify(j.response), outcome, key, grp, source === 'sync' && !w.held ? 1 : 0])
   }
+}
+
+/** The audited tables and the columns each chain link covers, in insert order. */
+const AUDIT = {
+  decisions: ['project', 'at', 'device', 'member', 'path', 'base_version', 'previous', 'hash', 'event_id', 'decision', 'reason', 'response', 'outcome', 'key', 'grp', 'approvable'],
+  approvals: ['project', 'at', 'admin', 'key', 'action', 'outcome', 'event_id'],
+} as const
+const link = (prev: string, row: unknown[]) => createHash('sha256').update(`${prev}\n${JSON.stringify(row)}`).digest('hex')
+
+/**
+ * Recomputes every chain. `unchained` rows were written before the chain existed. The last link (`head`)
+ * should be noted somewhere else: whoever can rewrite the database can also recompute a whole chain,
+ * and removing the newest rows leaves a valid shorter chain.
+ */
+export function verifyAudit(db: DatabaseSync) {
+  const out: { table: string; project: string; rows: number; unchained: number; head: string; broken: number | null }[] = []
+  for (const [table, cols] of Object.entries(AUDIT)) {
+    const rows = db.prepare(`select id, ${cols.join(', ')}, chain from ${table} order by id`).all() as Record<string, SQLInputValue>[]
+    const byProject = new Map<string, typeof out[number] & { prev: string }>()
+    for (const r of rows) {
+      const project = String(r.project)
+      const p = byProject.get(project) ?? { table, project, rows: 0, unchained: 0, head: '', broken: null, prev: '' }
+      byProject.set(project, p)
+      p.rows++
+      if (p.broken !== null) continue
+      if (r.chain === null && p.prev === '') {
+        p.unchained++
+        continue
+      }
+      const expected = link(p.prev, cols.map(c => r[c]))
+      if (r.chain !== expected) p.broken = Number(r.id)
+      else p.head = p.prev = expected
+    }
+    for (const { prev, ...p } of byProject.values()) out.push(p)
+  }
+  return out
 }
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status })

@@ -19,7 +19,8 @@
     "test": "node --test --test-concurrency=1 \"test/*.test.ts\"",
     "typecheck": "tsc",
     "invariant:check-service": "node server/invariant-check.ts",
-    "invariant:bench": "node ../evaluation/run.ts"
+    "invariant:bench": "node ../evaluation/run.ts",
+    "invariant:verify-audit": "node server/invariant-verify-audit.ts"
   },
   "dependencies": {
     "ink": "^7.1.1",

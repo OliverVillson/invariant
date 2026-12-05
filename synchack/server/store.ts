@@ -17,6 +17,9 @@ export interface Device {
   deviceName: string
 }
 
+/** A member id the host makes up at join time: nobody can choose it, and a new member never gets an old one. */
+const newMemberKey = () => `mk_${randomId(12)}`
+
 const SCHEMA = `
   pragma journal_mode = wal;
   create table if not exists retired_names (project text not null, key text not null, primary key (project, key));
@@ -81,6 +84,14 @@ export class Store {
       })
     }
     this.db.exec('create index if not exists heads_by_fold on heads (project, fold)')
+    if (!this.all<{ name: string }>('pragma table_info(members)').some(c => c.name === 'member_key')) {
+      this.db.exec('alter table members add column member_key text')
+      this.tx(() => {
+        for (const m of this.all<{ project: string; device: string }>('select project, device from members'))
+          this.run('update members set member_key = ? where project = ? and device = ?', newMemberKey(), m.project, m.device)
+      })
+    }
+    this.db.exec('create unique index if not exists members_by_key on members (member_key)')
   }
 
   private one<T>(sql: string, ...args: SQLInputValue[]) {
@@ -193,9 +204,9 @@ export class Store {
     m = { ...m, name: known?.name ?? this.uniqueName(m.project, m.device, m.name) }
     const token = randomId(32) // stored hashed; joining again from the same device rotates it
     this.run(
-      `insert into members (project, device, name, device_name, token, joined) values (?, ?, ?, ?, ?, ?)
+      `insert into members (project, device, name, device_name, token, joined, member_key) values (?, ?, ?, ?, ?, ?, ?)
        on conflict (project, device) do update set name = excluded.name, device_name = excluded.device_name, token = excluded.token`,
-      m.project, m.device, m.name, m.deviceName, sha256(token), Date.now(),
+      m.project, m.device, m.name, m.deviceName, sha256(token), Date.now(), newMemberKey(),
     )
     return token
   }
@@ -213,6 +224,11 @@ export class Store {
     return this.all<{ device: string; name: string; deviceName: string }>(
       'select device, name, device_name as deviceName from members where project = ? order by joined', project,
     ).map(m => ({ ...m, owner: m.device === owner }))
+  }
+
+  /** The host-assigned id of a current member, or null once they are gone. */
+  memberKey(project: string, device: string) {
+    return this.one<{ k: string }>('select member_key as k from members where project = ? and device = ?', project, device)?.k ?? null
   }
 
   // ── files ───────────────────────────────────────────────────────────────
@@ -250,6 +266,22 @@ export class Store {
 
   readBlob(project: string, hash: Hash) {
     return readFileSync(this.blobPath(project, hash))
+  }
+
+  /**
+   * Deletes a blob that no version, head or conflict uses: content that was never published.
+   * Refuses (false) for anything else, so published content can never be purged.
+   */
+  deleteUnpublishedBlob(project: string, hash: Hash) {
+    if (!HASH_RE.test(hash) || !this.hasBlob(project, hash)) return false
+    const used =
+      this.one('select 1 from versions where project = ? and hash = ? limit 1', project, hash) ??
+      this.one('select 1 from heads where project = ? and hash = ? limit 1', project, hash) ??
+      this.one("select 1 from conflicts where project = ? and (json_extract(data, '$.a.hash') = ? or json_extract(data, '$.b.hash') = ? or json_extract(data, '$.base') = ?) limit 1", project, hash, hash, hash)
+    if (used) return false
+    rmSync(this.blobPath(project, hash), { force: true })
+    this.run('delete from blobs where project = ? and hash = ?', project, hash)
+    return true
   }
 
   /**
@@ -467,8 +499,9 @@ export class Store {
 
   /**
    * A consistent copy of everything in `dest` (which must not exist): a snapshot of the
-   * database, then the blobs. Blobs are written before the commits that use them and never
-   * deleted, so every blob the snapshot refers to is already there when they are copied.
+   * database, then the blobs. Blobs are written before the commits that use them, and only
+   * never-published ones are ever deleted (Gate.purgeRefused), so every blob a version in the
+   * snapshot refers to is already there when they are copied.
    */
   backup(dest: string) {
     if (existsSync(dest)) throw new Error(`${dest} already exists`)

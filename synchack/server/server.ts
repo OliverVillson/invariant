@@ -374,12 +374,25 @@ export async function startServer({ port = 8787, host, serveInstaller = true, da
         ws.send('{"type":"ping"}')
       }
   }, 20_000)
+  // INVARIANT: refused content is kept 7 days for the admin, then deleted (never published content)
+  const purge = () => {
+    try {
+      const n = gate?.purgeRefused() ?? 0
+      if (n) log(`purged ${n} refused blob(s)`)
+    } catch (e) {
+      log(`purge failed: ${(e as Error).message}`)
+    }
+  }
+  purge()
+  const purger = setInterval(purge, 60 * 60_000)
+  purger.unref()
 
   let actual = port
   try {
     await new Promise<void>((ok, fail) => http.once('error', fail).listen({ port, host }, ok))
   } catch (e) {
     clearInterval(beat)
+    clearInterval(purger)
     store.db.close()
     throw e // e.g. EADDRINUSE: the caller decides whether that's fine
   }
@@ -393,6 +406,7 @@ export async function startServer({ port = 8787, host, serveInstaller = true, da
     async close() {
       closing = true
       clearInterval(beat)
+      clearInterval(purger)
       for (const room of rooms.values()) for (const ws of room.keys()) ws.terminate()
       wss.close()
       http.closeAllConnections()

@@ -3,10 +3,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { startServer } from '../server/server.ts'
-import { httpDecide, type Decide, type DecisionRequest } from '../server/gate.ts'
+import { Gate, httpDecide, PURGE_AFTER, verifyAudit, type Decide, type DecisionRequest } from '../server/gate.ts'
 import { mockDecide, RISKY_MARKER } from '../server/invariant-mock.ts'
 import { LocalState, type Project } from '../client-core/state.ts'
 import { ProjectSync, call, createProject, joinProject } from '../client-core/engine.ts'
@@ -520,3 +522,87 @@ test('T11 a member cannot take another identity: no renaming on re-join, no reus
     assert.ok(!after.some((n: string) => n.toLowerCase() === 'bob'), after.join())
   })
 })
+
+const pid = (t: Awaited<ReturnType<typeof team>>) => t.admin.p.id
+const verifyScript = (dataDir: string) =>
+  spawnSync(process.execPath, [fileURLToPath(new URL('../server/invariant-verify-audit.ts', import.meta.url)), dataDir], { encoding: 'utf8' })
+
+test('member_key: assigned by the host, stable on re-join, new for a newcomer, never taken from the request', () => {
+  const { seen, decide } = recording()
+  return using(decide, async t => {
+    const s = t.server.store
+    const members = (await call(t.admin.p, 'GET', '/members')).members as { device: string; name: string }[]
+    const key = (name: string) => s.memberKey(pid(t), members.find(m => m.name === name)!.device)
+    const keys = ['admin', 'alice', 'bob'].map(key)
+    for (const k of keys) assert.match(k!, /^mk_[\w-]{12,}$/)
+    assert.equal(new Set(keys).size, 3)
+    assert.ok(!members.some(m => 'memberKey' in m), 'not sent to the clients')
+
+    await push(t.alice, 'frontend/x.ts', 'x\n', undefined, { member_key: keys[0], memberKey: keys[0] })
+    assert.equal(seen.at(-1)!.member_key, keys[1], 'the body cannot choose it')
+
+    const bob = members.find(m => m.name === 'bob')!.device
+    const { invite } = await call(t.admin.p, 'DELETE', `/members/${bob}`)
+    assert.equal(s.memberKey(pid(t), bob), null)
+    const alice = members.find(m => m.name === 'alice')!.device
+    assert.equal((await rawJoin(t.server.url, invite.code, alice, 'alice', t.alice.p.token)).status, 200)
+    assert.equal(key('alice'), keys[1], 'same member, same key')
+    const newcomer = await rawJoin(t.server.url, invite.code, randomUUID(), 'dave')
+    assert.equal(newcomer.status, 200)
+    const dave = s.memberKey(pid(t), newcomer.body.device ?? (await call(t.admin.p, 'GET', '/members')).members.find((m: any) => m.name === 'dave').device)
+    assert.match(dave!, /^mk_/)
+    assert.ok(!keys.includes(dave), 'a newcomer never inherits a key')
+  })
+})
+
+test('audit: decisions and admin answers are hash-chained; editing or deleting a row is detected', () =>
+  using(undefined, async t => {
+    const p = await propose(t)
+    await act(t.admin, 'reject', { event: p.event })
+    await push(t.bob, 'backend/b.ts', 'b\n')
+    await push(t.bob, 'backend/c.ts', 'c\n')
+    const db = t.server.store.db
+    const mine = () => verifyAudit(db).filter(r => r.project === pid(t))
+    assert.deepEqual(mine().map(r => [r.table, r.broken, r.unchained]), [['decisions', null, 0], ['approvals', null, 0]])
+    assert.ok(mine()[0].rows >= 3)
+    const dataDir = join(dirname(t.admin.root), 'server')
+    assert.equal(verifyScript(dataDir).status, 0)
+
+    const [a, b] = db.prepare('select id, reason from decisions where project = ? order by id limit 2').all(pid(t)) as { id: number; reason: string }[]
+    db.prepare("update decisions set reason = 'nothing to see' where id = ?").run(a.id)
+    assert.equal(mine()[0].broken, a.id, 'edited row')
+    const out = verifyScript(dataDir)
+    assert.equal(out.status, 1)
+    assert.match(out.stdout, new RegExp(`ÉCHEC .*ligne ${a.id}`))
+    db.prepare('update decisions set reason = ? where id = ?').run(a.reason, a.id)
+    assert.equal(mine()[0].broken, null, 'restored')
+
+    db.prepare('delete from decisions where id = ?').run(b.id)
+    assert.ok(mine()[0].broken! > b.id, 'deleted row: the next one no longer links')
+  }))
+
+test('purge: refused content is deleted after 7 days and logged; published content never is', () =>
+  using(undefined, async t => {
+    const s = t.server.store
+    const approved = await propose(t)
+    await act(t.admin, 'approve', { event: approved.event })
+    await until('bob has it', () => read(t.bob, 'frontend/app.ts') === risky)
+    const refused = `b\n${RISKY_MARKER}\n`
+    const p = await propose(t, refused, 'frontend/b.ts')
+    await act(t.admin, 'reject', { event: p.event })
+    assert.ok(s.hasBlob(pid(t), sha256(refused)))
+
+    const gate = new Gate(s, async r => mockDecide(r))
+    assert.equal(gate.purgeRefused(), 0, 'nothing before 7 days')
+    const later = Date.now() + PURGE_AFTER + 60_000
+    assert.equal(gate.purgeRefused(later), 1)
+    assert.ok(!s.hasBlob(pid(t), sha256(refused)), 'refused content gone')
+    assert.ok(s.hasBlob(pid(t), sha256(risky)), 'approved, published content kept')
+    assert.equal(read(t.bob, 'frontend/app.ts'), risky)
+    assert.equal(gate.purgeRefused(later), 0, 'once')
+    const logged = s.db.prepare("select key, admin from approvals where project = ? and action = 'purge'").all(pid(t)) as { key: string; admin: string }[]
+    assert.deepEqual(logged.map(r => ({ ...r })), [{ key: sha256(refused), admin: 'host' }])
+    assert.ok(verifyAudit(s.db).every(r => r.broken === null))
+    // even asked directly, the store refuses to delete published content
+    assert.equal(s.deleteUnpublishedBlob(pid(t), sha256(risky)), false)
+  }))

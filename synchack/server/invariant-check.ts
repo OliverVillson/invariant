@@ -25,6 +25,7 @@ async function decide(fields: Partial<DecisionRequest>) {
     org_id: 'demo-org',
     workspace_id: workspace,
     member_id: 'invariant-check-nobody',
+    member_key: null,
     operation: 'create',
     path: 'notes/check.txt',
     path_key: 'notes/check.txt',

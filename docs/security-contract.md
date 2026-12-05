@@ -11,6 +11,7 @@ As implemented by the host in `synchack/server/gate.ts`. Base schema: section 3 
 | `org_id` | `demo-org` (env `INVARIANT_ORG`) |
 | `workspace_id` | the project's name |
 | `member_id` | the member's display name, as chosen when joining |
+| `member_key` | id the host assigns at join time (`mk_…`): the member cannot choose it, it stays the same when they join again, and a removed member's key is never reused. **Prefer it to `member_id` in facts.** `null` only from the checker |
 | `operation` | `create`, `modify`, `delete`. A rename is a delete plus a create |
 | `path` | canonical relative path, as the member spelled it |
 | `path_key` | `path` in lower case (NFC). On a Mac `PACKAGE.JSON` is `package.json`: **match rules on this field**, not on `path` |
@@ -67,7 +68,29 @@ On approval the host sends the same change to `POST /v1/decisions` again. It pub
 `policy.verdict` are each `allow` or `review`, and `policy_version` equals the one of the original review. So
 `policy_version` must be stable until the policy actually changes.
 
+## Audit log on the host
+
+Every decision and every admin answer is a row in `server.db` (tables `decisions`, `approvals`). Each row
+carries `chain = sha256(previous chain + "\n" + the row's columns as JSON)`, one chain per table and project.
+
+```sh
+cd synchack
+npm run invariant:verify-audit ~/.invariant-host   # the host's data folder
+```
+
+Prints `OK` with the last link per chain, `ÉCHEC` with the first row that does not match (edited, deleted or
+inserted), exit code 1 if any chain is broken. Rows written before the chain existed are counted as `INFO`.
+Limit: deleting the newest rows, or rewriting the whole database, leaves a valid chain. Copy the last link
+somewhere else (a message, a commit) to catch that.
+
+## Refused content
+
+Content that was blocked or held and never published is deleted from the host 7 days after the last time it
+was sent (checked at start and every hour). Each deletion is an `approvals` row with `action: purge`,
+`admin: host` and the content hash. Published content is never deleted: the store refuses any hash used by a
+version, a current file or a conflict.
+
 ## Open points
 
-- `member_id` is a self-chosen name, unique within a project (case, width and spacing ignored). A member keeps their name when they join again, and the name of a removed member is retired for good (a newcomer asking for `bob` becomes `bob 2`). Still open: the *first* person to join can pick any free name, so facts about `alice` apply to whoever joined first as `alice`. The admin checks the member list; a host-assigned id would be safer.
+- `member_id` is a self-chosen name, unique within a project (case, width and spacing ignored). A member keeps their name when they join again, and the name of a removed member is retired for good (a newcomer asking for `bob` becomes `bob 2`). The *first* person to join can still pick any free name: match facts on `member_key` instead, which the admin reads from the host (`select name, member_key from members`), not from the member.
 - For an automatic `allow`, `policy_version` is not rechecked at commit time: a policy change while a decision is in flight is not detected.
