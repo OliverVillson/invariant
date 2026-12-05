@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { mockDecide } from '../server/invariant-mock.ts'
 import { linkProblem, pathProblem, readAnswer, resolveMember, parseMembers } from '../git/invariant-git.ts'
+import { membersToFacts, memberKey, pathComponents, prologAtom, prologString } from '../git/facts.ts'
 
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'git', 'invariant-git.ts')
 const MEMBERS = {
@@ -377,4 +378,122 @@ test('hook install refuses to overwrite a foreign hook and refuses --server on a
   assert.equal((await run(process.execPath, [CLI, 'hook', 'install', '--repo', dir])).code, 1)
   assert.equal((await run(process.execPath, [CLI, 'hook', 'install', '--repo', dir, '--force'])).code, 0)
   assert.equal((await run(process.execPath, [CLI, 'hook', 'install', '--repo', dir, '--server'])).code, 1)
+})
+
+// ---------------------------------------------------------------- facts: members.json -> Bhavik's engine
+
+const POLICY_ENGINE = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'invariant-policy', 'policy', 'policy_engine.pl')
+const SWIPL = ['swipl', '/opt/homebrew/bin/swipl', '/usr/bin/swipl'].find(p => { try { execFileSync(p, ['--version'], { stdio: 'ignore' }); return true } catch { return false } })
+const FACT_LINE = /^(policy_revision|org|workspace|role_permits|member|agent_state|workspace_member|scope|protected|control_dir|secret_name|secret_suffix)\(/
+const LANES = {
+  owner: 'admin-human',
+  members: {
+    alice: { branches: ['agents/alice/'], github: ['alice-bot'], paths: ['frontend/'] },
+    bob: { branches: ['agents/bob/'], github: ['bob-bot'], paths: ['backend/', 'shared/'] },
+  },
+  protected: ['package.json', '.github/', 'frontend/package.json'],
+  deny: ['frontend/secrets/'],
+}
+
+/** Load a facts file with Bhavik's engine and decide each [agent, op, path] (or throw if it does not load). */
+function engineDecide(factsFile: string, ws: string, asks: [string, string, string][]): string[] {
+  const goals = asks.map(([agent, op, path], i) => `decide(req(${prologAtom(agent)}, ${prologAtom(ws)}, ${op}, target([${path.split('/').map(prologString).join(',')}], false, false), none), D${i}), print(D${i}), nl`).join(', ')
+  const out = execFileSync(SWIPL!, ['-q', '-g', `use_module(${prologString(POLICY_ENGINE)}), invariant_policy:load_policy(${prologString(factsFile)}), invariant_policy:(${goals})`, '-t', 'halt'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  return out.trim().split('\n')
+}
+
+test('members.json: paths, protected and deny are optional and checked', () => {
+  const old = parseMembers(JSON.stringify(MEMBERS))
+  assert.deepEqual([old.protected, old.deny, old.members.alice.paths], [[], [], undefined])
+  const m = parseMembers(JSON.stringify(LANES))
+  assert.deepEqual(m.members.bob.paths, ['backend/', 'shared/'])
+  assert.deepEqual(m.protected, LANES.protected)
+  assert.throws(() => parseMembers(JSON.stringify({ members: { a: { branches: ['a/'], paths: 'frontend/' } } })))
+  assert.throws(() => parseMembers(JSON.stringify({ members: {}, protected: [1] })))
+  assert.throws(() => parseMembers(JSON.stringify({ members: {}, deny: '.github/' })))
+})
+
+test('facts: names are quoted atoms and paths quoted strings; control characters are refused', () => {
+  assert.equal(prologAtom("o'hara"), "'o\\'hara'")
+  assert.equal(prologAtom('a\\b'), "'a\\\\b'")
+  assert.equal(prologString('a"b\\'), '"a\\"b\\\\"')
+  for (const bad of ["x').\n:- halt.", 'tab\there', 'nul\0', 'del\x7f', 'c1\x85', 'ls\u2028'])
+    assert.throws(() => prologAtom(bad), /control/)
+  assert.equal(memberKey('  Alice   Agent '), 'alice agent')
+  assert.equal(memberKey('ＡＬＩＣＥ'), 'alice') // NFKC, as policy/service.py folds member_id
+})
+
+test('facts: paths are held to the engine component rules; none can escape the repository', () => {
+  assert.deepEqual(pathComponents('frontend/'), ['frontend'])
+  assert.deepEqual(pathComponents('./Src/App/'), ['src', 'app'])
+  assert.deepEqual(pathComponents('/', { whole: true }), [])
+  for (const bad of ['', '/', '/etc/', '../x', 'a/../b', 'a/./b', 'a//b', 'a\\b', 'C:/x', 'con', 'aux.txt', 'x ', ' x', 'x.', 'PROGRA~1',
+    'a"b', 'a*b', 'é/', 'a\nb', 'a\x00b', `${'x'.repeat(256)}/`])
+    assert.throws(() => pathComponents(bad), Error, JSON.stringify(bad))
+})
+
+test('facts: hostile member names and paths stay data, one fact per line', () => {
+  const hostile = {
+    members: {
+      "evil'), halt, ('": { branches: ['agents/e/'], paths: ['frontend/'] },
+      'back\\slash "q" :- true.': { branches: ['agents/b/'], paths: ['backend/'] },
+      alice: { branches: ['agents/alice/'], paths: ['frontend/'] },
+    },
+    protected: ['package.json'],
+  }
+  const { text, warnings } = membersToFacts(parseMembers(JSON.stringify(hostile)), { org: 'org', workspace: 'repo', root: '/srv/repo' })
+  for (const line of text.split('\n').filter(l => l && !l.startsWith('%'))) assert.match(line, FACT_LINE, line)
+  assert.ok(text.includes("member('evil\\'), halt, (\\'', 'org')."))
+  assert.equal(warnings.length, 2) // the engine refuses those two ids, so it blocks them
+  const bad = (m: object, re: RegExp) => assert.throws(() => membersToFacts(parseMembers(JSON.stringify(m)), { org: 'org', workspace: 'repo', root: '/r' }), re)
+  bad({ members: { 'a\nb': { branches: ['x/'], paths: ['frontend/'] } } }, /control/)
+  bad({ members: { a: { branches: ['x/'], paths: ['../etc/'] } } }, /member "a"/)
+  bad({ members: { a: { branches: ['x/'], paths: ['ok/'] } }, protected: ['x"]).\n:- halt.%'] }, /"protected"/)
+  bad({ members: { a: { branches: ['x/'], paths: ['ok/'] } }, deny: ['/etc/passwd'] }, /"deny"/)
+  bad({ members: { Alice: { branches: ['x/'] }, alice: { branches: ['y/'] } } }, /same agent/)
+  bad({ members: { '   ': { branches: ['x/'] } } }, /empty name/)
+  if (SWIPL) {
+    const file = join(root, 'hostile-facts.pl')
+    writeFileSync(file, text)
+    // loads as data (a directive or a body would fail the load), and the injected text is just a name
+    assert.deepEqual(engineDecide(file, 'org.repo', [["evil'), halt, ('", 'write', 'frontend/a.ts'], ['alice', 'write', 'frontend/a.ts']]),
+      ['allow', 'allow'])
+  }
+})
+
+test('facts CLI: reads members.json at the trusted rev, refuses --out in the repo; the engine decides lanes', { skip: !SWIPL && 'SWI-Prolog not installed' }, async () => {
+  const { dir } = repo('main')
+  write(dir, '.invariant/members.json', JSON.stringify(LANES))
+  const trusted = commit(dir)
+  write(dir, '.invariant/members.json', JSON.stringify({ ...LANES, members: { alice: { ...LANES.members.alice, paths: ['/'] } } }))
+  commit(dir) // a later commit gives alice the whole repo: not the rev we ask for
+  const out = join(root, `facts${n++}.pl`)
+  const r = await run(process.execPath, [CLI, 'facts', '--repo', dir, '--rev', trusted, '--out', out])
+  assert.equal(r.code, 0, r.stderr)
+  const inside = await run(process.execPath, [CLI, 'facts', '--repo', dir, '--rev', trusted, '--out', join(dir, 'facts.pl')])
+  assert.equal(inside.code, 1)
+  assert.match(inside.stderr, /outside the repository/)
+  assert.equal((await run(process.execPath, [CLI, 'facts', '--repo', dir])).code, 1) // --rev is required
+  const ws = `demo-org.${dir.split('/').pop()}` // what `check` sends: org_id.workspace_id
+  assert.deepEqual(engineDecide(out, ws, [
+    ['alice', 'write', 'frontend/app.ts'],
+    ['alice', 'create', 'backend/api.ts'],
+    ['alice', 'write', 'frontend/package.json'],
+    ['alice', 'write', '.github/workflows/ci.yml'],
+    ['alice', 'write', 'frontend/secrets/key.txt'],
+    ['alice', 'write', 'package.json'],
+    ['bob', 'write', 'shared/x.ts'],
+    ['alice', 'write', '.invariant/members.json'],
+    ['alice', 'write', 'frontend/.env'],
+  ]), [
+    'allow',
+    'deny([out_of_scope])',
+    'review_required([protected_file])',
+    'review_required([protected_file])',
+    'deny([protected_no_review])',
+    'deny([out_of_scope])', // a protected file outside the lane: the engine checks the lane first
+    'allow',
+    'deny([out_of_scope])',
+    'deny([secret_file])',
+  ])
 })

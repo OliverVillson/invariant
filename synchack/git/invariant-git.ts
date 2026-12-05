@@ -7,16 +7,19 @@
 //     (default --base). When --base is a merge base, pass the target branch's tip here (GitHub: PR base sha).
 //   invariant-git worktree add <member> [--repo <dir>] [--path <dir>]
 //   invariant-git hook install --repo <dir> [--server] [--decision-url <url>] [--force]
+//   invariant-git facts --repo <dir> --rev <sha> [--out <file>]
+//     Prolog facts for the decision service from members.json at a trusted commit (paths, protected, deny).
 
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, isAbsolute, posix, resolve } from 'node:path'
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { basename, dirname, isAbsolute, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { httpDecide, type DecisionRequest } from '../server/gate.ts'
 import { secret } from '../shared/paths.ts'
 import { decode, isText, lcs } from '../shared/merge.ts'
+import { membersToFacts } from './facts.ts'
 
 export type Verdict = 'allow' | 'review' | 'block'
 export type Operation = DecisionRequest['operation']
@@ -51,6 +54,8 @@ export interface CheckOptions {
 }
 
 export const DEFAULT_URL = 'http://127.0.0.1:8102'
+/** `org_id` in every request, and the org of the generated facts. */
+export const orgId = (env: NodeJS.ProcessEnv = process.env) => env.INVARIANT_ORG ?? 'demo-org'
 export const EXIT: Record<Verdict, number> = { allow: 0, block: 1, review: 2 }
 const SEVERITY: Record<Verdict, number> = { allow: 0, review: 1, block: 2 }
 const MEMBERS_FILE = '.invariant/members.json'
@@ -113,7 +118,10 @@ export interface Members {
   owner?: string
   /** Server account names (as the git server's login layer reports them) whose pushes skip the gate. */
   ownerServerUsers: string[]
-  members: Record<string, { branches: string[]; github: string[] }>
+  members: Record<string, { branches: string[]; github: string[]; paths?: string[] }>
+  /** Paths whose changes need the owner's approval (`review`), and paths no member may change (`never`). */
+  protected: string[]
+  deny: string[]
 }
 
 export function parseMembers(text: string): Members {
@@ -122,13 +130,17 @@ export function parseMembers(text: string): Members {
   const members: Members['members'] = {}
   for (const [name, m] of Object.entries<any>(raw.members)) {
     const strings = (v: unknown) => Array.isArray(v) && v.every(s => typeof s === 'string' && s.length > 0)
-    if (!m || !strings(m.branches) || (m.github !== undefined && !strings(m.github))) throw new Error(`member ${JSON.stringify(name)} is malformed`)
-    members[name] = { branches: m.branches.map((b: string) => (b.endsWith('/') ? b : `${b}/`)), github: m.github ?? [] }
+    if (!m || !strings(m.branches) || (m.github !== undefined && !strings(m.github)) || (m.paths !== undefined && !strings(m.paths)))
+      throw new Error(`member ${JSON.stringify(name)} is malformed`)
+    members[name] = { branches: m.branches.map((b: string) => (b.endsWith('/') ? b : `${b}/`)), github: m.github ?? [], ...(m.paths ? { paths: m.paths } : {}) }
   }
+  for (const key of ['protected', 'deny'])
+    if (raw[key] !== undefined && !(Array.isArray(raw[key]) && raw[key].every((p: unknown) => typeof p === 'string' && p.length > 0)))
+      throw new Error(`"${key}" must be a list of paths`)
   const osu = raw.owner_server_users
   if (osu !== undefined && !(Array.isArray(osu) && osu.every((u: unknown) => typeof u === 'string' && u.length > 0)))
     throw new Error('"owner_server_users" must be a list of names')
-  return { owner: typeof raw.owner === 'string' ? raw.owner : undefined, ownerServerUsers: osu ?? [], members }
+  return { owner: typeof raw.owner === 'string' ? raw.owner : undefined, ownerServerUsers: osu ?? [], members, protected: raw.protected ?? [], deny: raw.deny ?? [] }
 }
 
 /** The trusted membership file at `rev`: what the owner put on the protected branch, not what was pushed. */
@@ -242,7 +254,7 @@ export async function check(o: CheckOptions): Promise<CheckResult> {
   const member = who.member
   const decide = o.decide ?? (httpDecide(o.decisionUrl ?? process.env.INVARIANT_DECISION_URL ?? DEFAULT_URL, { token: process.env.INVARIANT_API_TOKEN ?? '', timeoutMs: Number(process.env.INVARIANT_TIMEOUT_MS) || undefined }) as unknown as GitDecide) // same wire format, source 'git'
   const workspace = repoName(repo)
-  const org = process.env.INVARIANT_ORG ?? 'demo-org'
+  const org = orgId()
 
   const judge = async (c: Change): Promise<FileResult> => {
     const done = (verdict: Verdict, reason: string, decided_by: FileResult['decided_by'] = 'invariant-git'): FileResult => ({ path: c.path, operation: c.operation, verdict, reason, decided_by })
@@ -408,6 +420,26 @@ export function addWorktree(member: string, { repo = '.', path, decisionUrl }: {
   return { path: where, branch }
 }
 
+// ---------------------------------------------------------------- facts
+
+/**
+ * The trusted facts for the decision service, from members.json at `rev` (on GitHub: the PR base sha, never
+ * the head). Ids match what `check` sends from the same checkout: org_id, workspace_id = repo name.
+ */
+export function factsAt(repo: string, rev: string, out?: string) {
+  const dir = resolve(repo)
+  const sha = commitOf(dir, rev)
+  if (!sha) throw new Error(`${rev} is not a commit in ${dir}`)
+  const top = tryGit(dir, ['rev-parse', '--show-toplevel']) ?? dir
+  if (out) {
+    // real paths: a symlinked folder must not smuggle the facts into the checkout
+    const outDir = dirname(resolve(out))
+    const rel = relative(realpathSync(top), resolve(existsSync(outDir) ? realpathSync(outDir) : outDir, basename(out)))
+    if (!rel.startsWith('../') && rel !== '..' && !isAbsolute(rel)) throw new Error('--out must be outside the repository: the facts are trusted, the checkout is not')
+  }
+  return membersToFacts(readMembers(dir, sha), { org: orgId(), workspace: repoName(dir), root: resolve(top), rev: sha })
+}
+
 // ---------------------------------------------------------------- CLI
 
 const USAGE = `usage:
@@ -415,6 +447,7 @@ const USAGE = `usage:
                       [--decision-url <url>] [--members-rev <rev>] [--json]
   invariant-git worktree add <member> [--repo <dir>] [--path <dir>] [--decision-url <url>]
   invariant-git hook install --repo <dir> [--server] [--decision-url <url>] [--force]
+  invariant-git facts --repo <dir> --rev <sha> [--out <file>]
 exit codes: 0 allow, 1 block (or error), 2 review`
 
 export async function main(argv: string[]): Promise<number> {
@@ -433,6 +466,8 @@ export async function main(argv: string[]): Promise<number> {
       path: { type: 'string' },
       server: { type: 'boolean' },
       force: { type: 'boolean' },
+      rev: { type: 'string' },
+      out: { type: 'string' },
     },
   })
   const cmd = p.join(' ')
@@ -450,6 +485,14 @@ export async function main(argv: string[]): Promise<number> {
   if (cmd === 'hook install') {
     if (!v.repo) throw new Error('hook install needs --repo')
     console.log(installHook(v.repo, { server: v.server, decisionUrl: v['decision-url'], force: v.force }))
+    return 0
+  }
+  if (cmd === 'facts') {
+    if (!v.rev) throw new Error('facts needs --rev (the trusted commit to read .invariant/members.json from)')
+    const { text, warnings } = factsAt(v.repo ?? '.', v.rev, v.out)
+    for (const w of warnings) process.stderr.write(`invariant-git facts: warning: ${w}\n`)
+    if (v.out) writeFileSync(v.out, text)
+    else process.stdout.write(text)
     return 0
   }
   if (p[0] === 'hook' && p[1] === 'run' && p.length >= 3) return runHook(p[2], p.slice(3))
