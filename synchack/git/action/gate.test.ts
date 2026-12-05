@@ -81,7 +81,7 @@ test('allow passes, and the CLI gets the contract arguments', async () => {
   assert.equal(o.verdict, 'allow')
   const argv = JSON.parse(readFileSync(argvFile, 'utf8'))
   assert.deepEqual(argv, ['check', '--repo', here, '--base', FORK, '--head', HEAD, '--ref', 'refs/heads/agents/alice/work',
-    '--pr-author', 'alice-bot', '--decision-url', 'https://decide.example/v1', '--json'])
+    '--members-rev', BASE, '--pr-author', 'alice-bot', '--decision-url', 'https://decide.example/v1', '--json'])
 })
 
 test('block fails, even with the owner label added after the head commit', async () => {

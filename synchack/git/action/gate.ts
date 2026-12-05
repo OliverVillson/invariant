@@ -243,7 +243,8 @@ async function ownerAt(git: Git, rev: string): Promise<string> {
 
 export async function evaluate(eventName: string, event: any, deps: Deps): Promise<Outcome> {
   const t = await targetOf(eventName, event, deps.git)
-  const args = [...deps.cli.args, 'check', '--repo', deps.cwd, '--base', t.base, '--head', t.head, '--ref', t.ref]
+  const args = [...deps.cli.args, 'check', '--repo', deps.cwd, '--base', t.base, '--head', t.head, '--ref', t.ref,
+    '--members-rev', t.trustedRev]
   if (t.author) args.push('--pr-author', t.author)
   if (deps.decisionUrl) args.push('--decision-url', deps.decisionUrl)
   args.push('--json')
