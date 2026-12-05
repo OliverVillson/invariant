@@ -4,11 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101420">
-  <title>Product — INVARIANT</title>
-  <meta name="description" content="The manager map, invitations and the opening film of the INVARIANT macOS app.">
-  <link rel="alternate" hreflang="en" href="product.html">
-  <link rel="alternate" hreflang="fr" href="fr/product.html">
-  <link rel="alternate" hreflang="sv" href="sv/product.html">
+  <title>Mac app — INVARIANT</title>
+  <meta name="description" content="The INVARIANT macOS app: create or join a SyncHack workspace and review held changes.">
   <link rel="icon" href="assets/vector/mark-cobalt.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/space-grotesk.css">
   <link rel="stylesheet" href="invariant.css">
@@ -20,13 +17,9 @@
     <div class="frame bar">
       <a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
       <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
-      <nav class="primary" id="primary" aria-label="Main navigation"><a href="product.html" aria-current="page">Product</a><a href="how-it-works.html">How it works</a><a href="research.html">Research</a><a href="download.html">Download</a></nav>
+      <nav class="primary" id="primary" aria-label="Main navigation"><a href="how-it-works.html">How it works</a><a href="product.html" aria-current="page">Mac app</a><a href="research.html">Status</a><a href="download.html">Run it</a></nav>
       <div class="utilities">
-        <details class="locale">
-          <summary aria-label="Language">EN <span aria-hidden="true">⌄</span></summary>
-          <div><a href="product.html" lang="en" hreflang="en" aria-current="page">English</a><a href="fr/product.html" lang="fr" hreflang="fr" >Français</a><a href="sv/product.html" lang="sv" hreflang="sv" >Svenska</a></div>
-        </details>
-        <a class="account" href="account/?lang=en">Web account <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+        <a class="account" href="https://github.com/derka1385/invariant">GitHub <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
       </div>
     </div>
     <div class="page-progress" aria-hidden="true"></div>
@@ -44,7 +37,7 @@
     <section class="frame section activity" id="activity" aria-labelledby="activity-title">
       <div class="section-intro">
         <h2 id="activity-title">Follow a request.</h2>
-        <p>Who is online? Which requests reached the host, and what was actually shared? Managers can see all three from the same view.</p>
+        <p>Who is online? Which requests reached the host, and what was actually shared? The macOS app shows all three from the same view.</p>
       </div>
       <div class="activity-panel">
         <div class="panel-top">
@@ -65,7 +58,7 @@
       <span class="presence-dot" aria-hidden="true"></span><span><strong>Sven</strong><small>Offline</small></span>
     </button></div>
           <div class="map-node service host" data-node="host"><span class="node-symbol host-icon" aria-hidden="true"></span><span><strong>SyncHack host</strong><small>Reachable</small></span></div>
-          <div class="map-node checkpoint" data-node="gate"><svg class="mark node-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span><strong>Checkpoint</strong><small>Human review</small></span></div>
+          <div class="map-node checkpoint" data-node="gate"><svg class="mark node-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span><strong>Checkpoint</strong><small>Owner review</small></span></div>
           <div class="map-destinations">
             <div class="map-node service" data-node="database"><span class="node-symbol cylinder" aria-hidden="true"></span><span><strong>Database</strong><small>Versions and logs</small></span></div>
             <div class="map-node service" data-node="store"><span class="node-symbol drive" aria-hidden="true"></span><span><strong>Storage</strong><small>Shared files</small></span></div>
@@ -91,7 +84,7 @@
       <span><strong>Change awaiting review</strong><small>Bob</small></span>
       <span class="request-status gate">Awaiting review</span>
       <span class="trace-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
-    </button><button class="request-row" type="button" data-trace="decision" data-origin="alice" data-route="published" data-detail="Alice’s change was approved. The version is recorded and members can receive it." aria-pressed="false">
+    </button><button class="request-row" type="button" data-trace="decision" data-origin="alice" data-route="published" data-detail="The owner approved Alice’s change. The version is recorded and members can receive it." aria-pressed="false">
       <span><strong>Published change</strong><small>Alice</small></span>
       <span class="request-status published">Published</span>
       <span class="trace-arrow" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
@@ -109,11 +102,11 @@
     <section class="workspace-band" id="workspaces" aria-labelledby="workspace-title">
       <div class="frame section workspace-grid">
         <div class="workspace-copy">
-          <h2 id="workspace-title">Get started with an invitation.</h2>
-          <p>Joining a team? Paste the invitation, choose a folder and open your files. If you create a workspace, the app starts the host on your Mac.</p>
+          <h2 id="workspace-title">Join with an invitation.</h2>
+          <p>Paste the invitation, choose a folder and open your files. If you create a workspace, the app starts the host on your Mac.</p>
           <dl class="resource-list">
             <div><dt>Workspace files</dt><dd>Files you’ve received stay available on this Mac when the host is offline.</dd></div>
-            <div><dt>Network folders (NAS)</dt><dd>Open the SMB share from your team. Finder uses the permissions on that server.</dd></div>
+            <div><dt>Network folders (NAS)</dt><dd>Open the SMB share from your team. Finder uses the permissions on that server; the checkpoint does not see it.</dd></div>
           </dl>
           <details class="native-example">
             <summary>See the Files and access screen</summary>
@@ -135,7 +128,7 @@
               <div><span data-preview-label data-join="Team invitation" data-create="Workspace name">Team invitation</span><strong data-preview-value data-join="••••-•••• @ ••••" data-create="Design Ops">••••-•••• @ ••••</strong></div>
               <div><span>Folder on this Mac</span><strong>Choose a folder</strong></div>
             </div>
-            <p class="field-help" data-join-help>The app verifies the host and its certificate before connecting.</p>
+            <p class="field-help" data-join-help>The app verifies the host and its TLS certificate before connecting.</p>
             <button class="button button-ink only-js" type="button" data-preview-submit data-join="Connect to workspace" data-create="Create workspace">Connect to workspace</button>
             <p class="preview-result" role="status" hidden></p>
           </div>
@@ -143,34 +136,22 @@
       </div>
     </section>
 
-    <section class="frame section film-grid" id="motion" aria-labelledby="motion-title">
-      <div class="film-copy">
-        <h2 id="motion-title">The identity in motion.</h2>
-        <p>Two openings built around the same mark. A line reaches the threshold and continues in a controlled form.</p>
-        <div class="choices film-choices only-js" role="group" aria-label="INVARIANT opening film">
-          <button type="button" data-film="web" aria-pressed="true">Web opening</button>
-          <button type="button" data-film="macos" aria-pressed="false">macOS opening</button>
-        </div>
-        <a class="text-link" href="assets/film/invariant-web.mp4" data-film-download data-film-base="assets/film/invariant-" download>Download MP4 <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
-        <p data-film-error hidden>This video is unavailable here. Open the MP4 to play it.</p>
-      </div>
-      <div class="film-player">
-        <video aria-label="INVARIANT opening film" controls playsinline preload="none" poster="assets/film/invariant-web.webp">
-          <source src="assets/film/invariant-web.mp4" type="video/mp4">
-        </video>
+    <section class="frame section question" aria-labelledby="local-title">
+      <div class="section-intro">
+        <h2 id="local-title">What the app’s own host checks.</h2>
+        <p>The host the macOS app starts runs neither the rules engine nor the model. Its local policy holds every inspectable change for the owner to approve, and blocks what cannot be inspected: binary or oversized diffs and conflicts. Rules and the model run only when the host is pointed at a decision service.</p>
       </div>
     </section>
-    <section class="final-band" id="download" aria-labelledby="download-title">
+    <section class="final-band" id="run" aria-labelledby="run-title">
       <div class="frame section final-grid">
         <div>
-          <h2 id="download-title">Your first workspace on Mac.</h2>
-          <p>Open the app and create or join a workspace. Choose “Explorer le suivi” to see the manager map with sample data. The macOS interface is in French.</p>
-          <a class="button button-paper" href="downloads/INVARIANT-macOS-arm64.zip" download>Download INVARIANT <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
-          <p class="release">Preview 0.2 · Apple Silicon · macOS 14+ · Engine included<br>Locally signed development build, without Apple notarization.</p>
+          <h2 id="run-title">Run it from source.</h2>
+          <p>There is no signed download yet. Build the macOS app or run the gated host from a clone of the repository.</p>
+          <a class="button button-paper" href="download.html">How to run it <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
         </div>
         <figure>
           <a href="assets/apercu-manager.png"><img src="assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="macOS demo map showing members, the sync checkpoint, storage and the database."></a>
-          <figcaption>Manager map in the macOS app · demo</figcaption>
+          <figcaption>Manager map in the macOS app · demo data</figcaption>
         </figure>
       </div>
     </section>
@@ -178,8 +159,8 @@
 
   <footer>
     <div class="frame footer-inner">
-      <div><a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>The web account is separate from macOS workspaces, which use invitations.</p></div>
-      <nav aria-label="Main navigation"><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="research.html">Research</a><a href="download.html">Download</a><a href="account/?lang=en">Web account</a><a href="identite-en.html">Explore the visual identity</a></nav>
+      <div><a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>A hackathon project. SyncHack and AgentDoG existed before it; the checkpoint and its integration are the new work.</p></div>
+      <nav aria-label="Main navigation"><a href="how-it-works.html">How it works</a><a href="product.html">Mac app</a><a href="research.html">Status</a><a href="download.html">Run it</a><a href="https://github.com/derka1385/invariant">Source on GitHub</a></nav>
     </div>
   </footer>
 </body>

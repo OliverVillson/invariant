@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 338 64" role="img" aria-labelledby="wordmark-title">
-  <title id="wordmark-title">INVARIANT</title>
-  <path d="M32 10H18L2 54h14m32-44h14L46 54H32" fill="none" stroke="#2448DB" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="square"/>
-  <g fill="none" stroke="#101420" stroke-width="4.2" stroke-linecap="square">
-    <path d="M83 47V17m14 30V17l22 30V17m11 0 11 30 11-30m6 30 12-30 12 30m-20-10h16"/>
-    <path d="M195 47V17h10c9 0 13 4 13 9s-4 9-13 9h-10m11 0 13 12m13 0V17m13 30 12-30 12 30m-20-10h16"/>
-    <path d="M282 47V17l22 30V17m10 0h22m-11 0v30"/>
-  </g>
-</svg>

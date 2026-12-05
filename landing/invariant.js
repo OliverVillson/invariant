@@ -26,25 +26,17 @@
   motionButton?.addEventListener('click', () => { paused = !paused; setMotion(); });
   reduce.addEventListener('change', setMotion);
 
-  // ---------- header: mobile menu, language, progress ----------
+  // ---------- header: mobile menu, progress ----------
   const mobileMenu = $('.mobile-menu');
   const nav = $('.primary');
-  const locale = $('.locale');
   const showMenu = (open) => {
     nav.classList.toggle('is-open', open);
     mobileMenu.setAttribute('aria-expanded', String(open));
   };
-  mobileMenu.addEventListener('click', () => {
-    locale.open = false;
-    showMenu(mobileMenu.getAttribute('aria-expanded') !== 'true');
-  });
-  locale.addEventListener('toggle', () => { if (locale.open) showMenu(false); });
+  mobileMenu.addEventListener('click', () => showMenu(mobileMenu.getAttribute('aria-expanded') !== 'true'));
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    if (mobileMenu.getAttribute('aria-expanded') === 'true') { showMenu(false); mobileMenu.focus(); }
-    else if (locale.open) { locale.open = false; $('summary', locale).focus(); }
+    if (event.key === 'Escape' && mobileMenu.getAttribute('aria-expanded') === 'true') { showMenu(false); mobileMenu.focus(); }
   });
-  document.addEventListener('click', (event) => { if (!locale.contains(event.target)) locale.open = false; });
 
   let scrollFrame = 0;
   const onScroll = [];
@@ -59,7 +51,7 @@
   addEventListener('resize', queue);
 
   // ---------- reveal on scroll: one observer for every page ----------
-  const revealTargets = $$('.layers li, .explore-list li, .steps li, .finding-list li, .not-list li, .dl-steps li, .matrix tbody tr, .bench tbody tr, [data-bars], .question blockquote');
+  const revealTargets = $$('.layers li, .explore-list li, .steps li, .finding-list li, .not-list li, .dl-steps li, .matrix tbody tr, .question blockquote');
   const reveal = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
@@ -256,29 +248,6 @@
     $('[data-preview-submit]', workspace).addEventListener('click', () => {
       result.hidden = false;
       result.textContent = workspace.dataset[mode];
-    });
-  }
-
-  // ---------- product: film ----------
-  const player = $('.film-player video');
-  if (player) {
-    const choices = $$('[data-film]');
-    const link = $('[data-film-download]');
-    const error = $('[data-film-error]');
-    const source = $('source', player);
-    const report = () => { error.hidden = false; };
-    player.addEventListener('error', report);
-    source.addEventListener('error', report);
-    for (const choice of choices) choice.addEventListener('click', () => {
-      if (choice.getAttribute('aria-pressed') === 'true') return;
-      const path = link.dataset.filmBase + choice.dataset.film;
-      player.pause();
-      player.poster = path + '.webp';
-      source.src = path + '.mp4';
-      link.href = source.src;
-      error.hidden = true;
-      player.load();
-      setPressed(choices, choice);
     });
   }
 
