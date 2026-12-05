@@ -33,6 +33,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Wait for Bonjour (the invite tests discover peers with dns-sd)
+        run: ../ci/wait-for-bonjour.sh 120
       - name: Tests
         run: npm test
       - name: Git gate tests
