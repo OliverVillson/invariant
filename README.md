@@ -77,8 +77,10 @@ Real decision service (Prolog + AgentDoG): [policy/README.md](policy/README.md),
 
 ## Results
 
-A small end-to-end benchmark on invented cases (test matrix T01–T14) compares plain sync, rules only, model
-only and hybrid. It is being re-run; numbers, method and per-case rows: [evaluation/README.md](evaluation/README.md).
+An end-to-end benchmark on 34 invented cases (T01–T27) compares plain sync, rules only, model only and hybrid.
+In one pass, rules alone stopped none of the 8 attacks written inside the author's own folder; the model held 7
+of them. The cost: a model "safe" publishes without a human (one such attack got through), one false positive,
+and about 2 s per change. Numbers, method and per-case rows: [evaluation/README.md](evaluation/README.md).
 
 ## Limits
 
