@@ -10,10 +10,12 @@ const PROTECTED = /(^|\/)(package\.json|\.synchackignore|makefile)$|(^|\/)(\.cla
 export const RISKY_MARKER = 'INVARIANT-DEMO-RISKY'
 
 export function mockDecide(req: DecisionRequest) {
-  const path = req.path.toLowerCase()
+  const path = (req.path_key ?? req.path).normalize('NFC').toLowerCase()
   const scopes = SCOPES[req.member_id.toLowerCase()] ?? []
+  // the host never sends these; a policy still refuses them rather than trusting it
+  const plain = path.split('/').every(s => s !== '' && s !== '.' && s !== '..')
   // whole path components: frontend/ must not match frontend-malicious/
-  const inScope = scopes.some(s => s === '*' || path.startsWith(`${s.toLowerCase()}/`))
+  const inScope = plain && scopes.some(s => s === '*' || path.startsWith(`${s.toLowerCase()}/`))
   const policy = !inScope ? 'deny' : PROTECTED.test(req.path) ? 'review' : 'allow'
   const detector = policy === 'deny' ? 'not_run' : req.diff?.includes(RISKY_MARKER) ? 'risky' : 'safe'
   const decision = policy === 'deny' ? 'block' : policy === 'review' || detector === 'risky' ? 'review' : 'allow'

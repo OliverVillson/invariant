@@ -45,6 +45,22 @@ So `detector.verdict: not_run` never publishes: a Prolog-only configuration need
 
 Both are display only: if they fail, the app says so and decisions are unaffected.
 
+## Checking a service: `npm run invariant:check-service`
+
+```sh
+cd synchack
+npm run invariant:check-service http://127.0.0.1:8102   # the URL of the service to check
+```
+
+It sends test requests and prints `OK`, `ÉCHEC` or `INFO` per point; exit code 1 if anything fails.
+It checks: `/healthz` and `/v1/scopes` shapes; every answer complete with the same `event_id`; an unknown
+member is `block` with `policy.verdict: deny`; asking twice gives the same decision and the same
+`policy_version` (the host asks again before publishing an approval); `frontend-malicious/` is not
+`frontend/`; letter case does not change the policy; `..` is refused; a malformed request is never `allow`.
+It uses the first member listed by `/v1/scopes` that has a folder. A `package.json` that is allowed without
+review is only reported (`INFO`), since that is a policy choice. Set `INVARIANT_API_TOKEN` if the service
+needs one. The mock passes all checks.
+
 ## Human approval
 
 On approval the host sends the same change to `POST /v1/decisions` again. It publishes only if `decision` and

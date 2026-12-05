@@ -119,6 +119,7 @@ B2+ — NEW: what the host gate needs from you (added by Nolann, 2026-12-04; det
 [ ] NEW GET /healthz -> {"ok": true, "ready": true, "mock": false}. The Security Center shows it.
 [ ] NEW GET /v1/scopes -> {"alice": ["frontend"], "bob": ["backend"]} (read-only, for display).
 [ ] NEW member_id is the display name chosen at join time, so a free name can be taken by anyone. Decide with me if the host should send a stable member id instead.
+[ ] NEW Run `npm run invariant:check-service <url>` in synchack/ against your service: every line must be OK. (added 2026-12-05)
 [ ] NEW Match path rules on path_key (lower case), not path: on a Mac PACKAGE.JSON is package.json. (added 2026-12-05)
 [ ] NEW diff is "-" removed lines then "+" added lines; null means binary or over 8000 characters. A rename arrives as one delete and one create.
 

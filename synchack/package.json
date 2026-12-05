@@ -17,7 +17,8 @@
     "invariant:admin": "node server/invariant-admin.ts",
     "cli": "node client-core/cli.ts",
     "test": "node --test --test-concurrency=1 \"test/*.test.ts\"",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "invariant:check-service": "node server/invariant-check.ts"
   },
   "dependencies": {
     "ink": "^7.1.1",
