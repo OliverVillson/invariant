@@ -3,9 +3,9 @@ import SwiftUI
 
 struct WorkspaceView: View {
     private enum Section: String, CaseIterable {
-        case access = "Fichiers et accès"
-        case activity = "Suivi de l’espace"
-        case review = "Modifications"
+        case access = "Files and access"
+        case activity = "Workspace activity"
+        case review = "Changes"
     }
 
     @Environment(\.openWindow) private var openWindow
@@ -55,7 +55,7 @@ struct WorkspaceView: View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 if model.selected != nil {
-                    Button("Mes espaces", systemImage: "chevron.left") {
+                    Button("My workspaces", systemImage: "chevron.left") {
                         model.showSpaces()
                         section = .access
                         inviteMessage = nil
@@ -68,14 +68,14 @@ struct WorkspaceView: View {
                 Spacer()
 
                 if model.demo {
-                    Text("Démonstration · données d’exemple")
+                    Text("Demo · sample data")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Brand.muted)
                 } else if model.selected == nil, Connection.load() != nil {
-                    Button("Journal d’un hôte configuré") { openWindow(id: "activity") }
+                    Button("Log of a configured host") { openWindow(id: "activity") }
                         .buttonStyle(.borderless)
                 } else if model.details?.manager == true {
-                    Button("Copier l’invitation", systemImage: "link", action: copyInvitation)
+                    Button("Copy invitation", systemImage: "link", action: copyInvitation)
                         .buttonStyle(.bordered)
                         .disabled(copyingInvite || model.details?.online != true)
                 }
@@ -102,20 +102,20 @@ struct WorkspaceView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 26) {
             VStack(alignment: .leading, spacing: 13) {
-                Text("Tes espaces de travail")
+                Text("Your workspaces")
                     .font(.system(size: 38, weight: .medium)).tracking(-1.1)
                     .accessibilityAddTraits(.isHeader)
-                Text("Crée un espace sécurisé pour ton équipe ou rejoins le sien avec une invitation.")
+                Text("Create a secure workspace for your team, or join theirs with an invitation.")
                     .font(.body)
                     .foregroundStyle(Brand.paper.opacity(0.9))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 350, alignment: .leading)
                 HStack(spacing: 12) {
-                    Button("Rejoindre un espace") { setup = .join }
+                    Button("Join a workspace") { setup = .join }
                         .buttonStyle(.borderedProminent)
                         .tint(Brand.paper)
                         .foregroundStyle(Brand.hero)
-                    Button("Créer un espace") { setup = .create }
+                    Button("Create a workspace") { setup = .create }
                         .buttonStyle(.bordered)
                         .tint(Brand.paper)
                 }
@@ -149,17 +149,17 @@ struct WorkspaceView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Sur ce Mac").font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
+                    Text("On this Mac").font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("Explorer le suivi", systemImage: "arrow.up.right") {
+                    Button("Explore activity", systemImage: "arrow.up.right") {
                         model.openDemo()
                         section = .activity
                     }
                     .buttonStyle(.borderless)
-                    .help("Ouvre la démonstration manager avec des données d’exemple")
+                    .help("Opens the owner demo with sample data")
                 }
                 if model.spaces.isEmpty {
-                    Text("Les espaces que tu crées ou rejoins apparaissent ici.")
+                    Text("Workspaces you create or join appear here.")
                         .font(.callout).foregroundStyle(Brand.muted)
                         .frame(maxWidth: .infinity, minHeight: 70, alignment: .leading)
                         .padding(.horizontal, 18)
@@ -177,7 +177,7 @@ struct WorkspaceView: View {
                                     Image(systemName: "folder").frame(width: 20).accessibilityHidden(true)
                                     Text(space.name).fontWeight(.medium)
                                     Spacer()
-                                    Label(space.online ? "En ligne" : "Hors ligne",
+                                    Label(space.online ? "Online" : "Offline",
                                           systemImage: space.online ? "circle.fill" : "circle")
                                         .font(.caption).foregroundStyle(Brand.muted)
                                     Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
@@ -204,13 +204,13 @@ struct WorkspaceView: View {
                     .lineLimit(1).accessibilityAddTraits(.isHeader)
                 if let details = model.details {
                     HStack(spacing: 15) {
-                        Label(details.online ? "Hôte accessible" : "Hôte hors ligne",
+                        Label(details.online ? "Host reachable" : "Host offline",
                               systemImage: details.online ? "checkmark.circle" : "circle")
-                        Text(details.manager ? "Responsable de l’espace" : "Membre de l’espace")
+                        Text(details.manager ? "Workspace owner" : "Workspace member")
                     }
                     .font(.callout).foregroundStyle(Brand.muted)
                 } else {
-                    Label("Vérification de la connexion…", systemImage: "ellipsis")
+                    Label("Checking the connection…", systemImage: "ellipsis")
                         .font(.callout).foregroundStyle(Brand.muted)
                 }
             }
@@ -231,7 +231,7 @@ struct WorkspaceView: View {
             if let inviteMessage { notice(inviteMessage, icon: "link") }
             if let error = model.error { notice(error, icon: "exclamationmark.triangle") }
             if let details = model.details, details.online, details.gate != "ready", !model.demo {
-                notice("Le contrôle de synchronisation est indisponible ou en pause. L’équipe garde la dernière version publiée.", icon: "exclamationmark.shield")
+                notice("The sync check is unavailable or writes are stopped. The team keeps the last published version.", icon: "exclamationmark.shield")
             }
 
             Group {
@@ -287,10 +287,10 @@ struct WorkspaceView: View {
                 guard model.selected?.id == id else { return }
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(link, forType: .string)
-                inviteMessage = "Invitation copiée. Envoie-la uniquement aux personnes qui doivent accéder aux fichiers de cet espace."
+                inviteMessage = "Invitation copied. Send it only to people who need access to this workspace's files."
             } catch {
                 guard model.selected?.id == id else { return }
-                inviteMessage = "L’invitation est indisponible. Vérifie la connexion à l’hôte et réessaie."
+                inviteMessage = "The invitation is unavailable. Check the connection to the host and try again."
             }
         }
     }

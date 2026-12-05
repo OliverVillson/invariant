@@ -66,7 +66,7 @@ final class Host {
             } else {
                 connection = Connection.load()
                 guard connection != nil else {
-                    problem = "Connexion à l’hôte absente."
+                    problem = "No connection to the host."
                     overview = nil
                     events = []
                     return
@@ -82,7 +82,7 @@ final class Host {
             return
         } catch {
             guard !Task.isCancelled, requestGeneration == generation else { return }
-            problem = "Journal indisponible. Vérifie que l’hôte est accessible."
+            problem = "Log unavailable. Check that the host is reachable."
         }
     }
 

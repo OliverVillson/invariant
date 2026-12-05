@@ -5,9 +5,9 @@ enum Decision: String, Decodable {
 
     var title: String {
         switch self {
-        case .allow: "Autorisée"
-        case .review: "À vérifier"
-        case .block: "Bloquée"
+        case .allow: "Allowed"
+        case .review: "Held for review"
+        case .block: "Blocked"
         }
     }
 
@@ -35,7 +35,7 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
     }
 
     var title: String {
-        decision?.title ?? "Tout"
+        decision?.title ?? "All"
     }
 
     var symbol: String {
@@ -177,15 +177,15 @@ struct DecisionEvent: Identifiable {
             }
 
             let status: String = if waiting != nil {
-                "En attente de validation"
+                "Waiting for review"
             } else if let answer {
-                if answer.action == "reject" { "Rejetée" }
-                else if answer.outcome == "published" { "Approuvée et publiée" }
-                else { "Validation refusée par l’hôte" }
+                if answer.action == "reject" { "Rejected" }
+                else if answer.outcome == "published" { "Approved and published" }
+                else { "Approval refused by the host" }
             } else if record.outcome == "held" {
-                record.decision == .review ? "La demande ne peut plus être approuvée" : "Publication bloquée"
+                record.decision == .review ? "The request can no longer be approved" : "Publishing blocked"
             } else {
-                record.outcome == "ok" || record.outcome == "merged" ? "Publiée" : "Publication non confirmée"
+                record.outcome == "ok" || record.outcome == "merged" ? "Published" : "Publishing not confirmed"
             }
 
             return Self(
@@ -197,9 +197,9 @@ struct DecisionEvent: Identifiable {
                 status: status,
                 reason: record.reason,
                 policyVerdict: verdictTitle(response?.policy?.verdict),
-                policyRule: response?.policy?.rule_ids?.joined(separator: ", ") ?? "Règle de l’hôte",
+                policyRule: response?.policy?.rule_ids?.joined(separator: ", ") ?? "Host rule",
                 detectorVerdict: verdictTitle(response?.detector?.verdict),
-                detectorModel: response?.detector?.model_version ?? "Aucun modèle signalé",
+                detectorModel: response?.detector?.model_version ?? "No model reported",
                 latency: response?.latency_ms.map { Int($0) },
                 pending: waiting,
                 groupSize: waiting?.group.map { group in overview.pending.count { $0.group == group } } ?? 1
@@ -209,13 +209,13 @@ struct DecisionEvent: Identifiable {
 
     private static func verdictTitle(_ verdict: String?) -> String {
         switch verdict {
-        case "allow": "Autorisation"
-        case "review": "Revue humaine"
-        case "deny", "block": "Refus"
-        case "safe": "Risque faible"
-        case "risky": "Risque signalé"
-        case nil, "not_run": "Non exécutée"
-        default: verdict ?? "Inconnu"
+        case "allow": "Allow"
+        case "review": "Human review"
+        case "deny", "block": "Deny"
+        case "safe": "Low risk"
+        case "risky": "Risk flagged"
+        case nil, "not_run": "Not run"
+        default: verdict ?? "Unknown"
         }
     }
 }

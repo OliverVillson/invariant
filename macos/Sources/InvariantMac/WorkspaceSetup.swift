@@ -32,19 +32,19 @@ struct WorkspaceSetup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 9) {
-                Text(joining ? "Rejoindre un espace" : "Créer un espace sécurisé")
+                Text(joining ? "Join a workspace" : "Create a secure workspace")
                     .font(.system(size: 26, weight: .medium)).tracking(-0.55)
                     .accessibilityAddTraits(.isHeader)
                 Text(joining
-                     ? "Colle l’invitation reçue de ton équipe. INVARIANT vérifie l’hôte et prépare ton dossier."
-                     : "Choisis le nom et l’emplacement. INVARIANT crée le dossier et lance l’hôte SyncHack sur ce Mac.")
+                     ? "Paste the invitation your team sent you. INVARIANT checks the host and prepares your folder."
+                     : "Choose a name and a location. INVARIANT creates the folder and starts the SyncHack host on this Mac.")
                     .foregroundStyle(Brand.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Picker("Type d’accès", selection: $mode) {
-                Text("Rejoindre").tag(WorkspaceMode.join)
-                Text("Créer").tag(WorkspaceMode.create)
+            Picker("Access type", selection: $mode) {
+                Text("Join").tag(WorkspaceMode.join)
+                Text("Create").tag(WorkspaceMode.create)
             }
             .labelsHidden()
             .pickerStyle(.segmented)
@@ -57,39 +57,39 @@ struct WorkspaceSetup: View {
             VStack(alignment: .leading, spacing: 15) {
                 if joining {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Invitation d’équipe").font(.callout.weight(.medium))
-                        SecureField("Colle le lien complet", text: $invitation)
-                            .accessibilityLabel("Invitation d’équipe")
+                        Text("Team invitation").font(.callout.weight(.medium))
+                        SecureField("Paste the full link", text: $invitation)
+                            .accessibilityLabel("Team invitation")
                             .focused($entryFocused)
-                        Text("Demande une invitation au responsable qui a créé l’espace.")
+                        Text("Ask the owner who created the workspace for an invitation.")
                             .font(.caption).foregroundStyle(Brand.muted)
                     }
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    let label = joining ? "Nom du dossier sur ce Mac" : "Nom de l’espace"
+                    let label = joining ? "Folder name on this Mac" : "Workspace name"
                     Text(label).font(.callout.weight(.medium))
-                    let field = TextField("Ex. Design Ops", text: Binding(
+                    let field = TextField("e.g. Design Ops", text: Binding(
                         get: { names[mode, default: ""] },
                         set: { names[mode] = $0 }
                     ))
                     .accessibilityLabel(label)
                     if joining { field } else { field.focused($entryFocused) }
                     if !name.isEmpty && !nameValid {
-                        Text("Utilise jusqu’à 64 caractères. Évite les barres obliques, les deux-points et le point initial.")
+                        Text("Use up to 64 characters. Avoid slashes, colons and a leading dot.")
                             .font(.caption).foregroundStyle(Brand.status(.block).foreground)
                     }
                 }
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Emplacement du dossier").font(.callout.weight(.medium))
+                        Text("Folder location").font(.callout.weight(.medium))
                         Text(destinationLabel)
                             .font(.caption).foregroundStyle(Brand.muted)
                             .lineLimit(2).truncationMode(.middle)
                             .textSelection(.enabled)
                     }
                     Spacer()
-                    Button(parent == nil ? "Choisir…" : "Modifier…", action: selectParent)
+                    Button(parent == nil ? "Choose…" : "Change…", action: selectParent)
                 }
                 .padding(12)
                 .background(Brand.canvas, in: RoundedRectangle(cornerRadius: 8))
@@ -109,13 +109,13 @@ struct WorkspaceSetup: View {
             HStack(spacing: 12) {
                 if busy {
                     ProgressView().controlSize(.small).accessibilityHidden(true)
-                    Text(joining ? "Vérification de l’hôte…" : "Préparation de l’espace…")
+                    Text(joining ? "Checking the host…" : "Preparing the workspace…")
                         .font(.callout).foregroundStyle(Brand.muted)
                         .accessibilityAddTraits(.updatesFrequently)
                 }
                 Spacer()
-                Button("Annuler") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
-                Button(joining ? "Rejoindre l’espace" : "Créer l’espace", action: connect)
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
+                Button(joining ? "Join workspace" : "Create workspace", action: connect)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSubmit)
@@ -130,7 +130,7 @@ struct WorkspaceSetup: View {
     }
 
     private var destinationLabel: String {
-        guard let parent else { return "Choisis un dossier local ou un volume déjà monté." }
+        guard let parent else { return "Choose a local folder or a volume that is already mounted." }
         return nameValid ? parent.appending(path: name).path(percentEncoded: false) : parent.path(percentEncoded: false)
     }
 
@@ -140,7 +140,7 @@ struct WorkspaceSetup: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.directoryURL = parent ?? FileManager.default.homeDirectoryForCurrentUser
-        panel.prompt = "Choisir"
+        panel.prompt = "Choose"
         panel.begin { response in
             if response == .OK { parent = panel.url }
         }
@@ -163,32 +163,32 @@ struct WorkspaceSetup: View {
 
     private func recovery(for failure: Error) -> String {
         let message = failure.localizedDescription
-        if message.hasPrefix("Le moteur") || message.hasPrefix("Node.js") || message.hasPrefix("L’espace a été créé") {
+        if message.hasPrefix("The SyncHack engine") || message.hasPrefix("Node.js") || message.hasPrefix("The workspace was created") {
             return message
         }
         let source = message.lowercased()
         if source.contains("already exists") {
-            return "Un dossier porte déjà ce nom. Change le nom ou choisis un autre emplacement."
+            return "A folder with this name already exists. Change the name or choose another location."
         }
         if source.contains("already synced") || source.contains("can't share") {
-            return "Choisis un emplacement en dehors des espaces déjà synchronisés."
+            return "Choose a location outside the workspaces that are already synced."
         }
         if source.contains("enoent") || source.contains("eacces") || source.contains("eperm") {
-            return "L’emplacement est indisponible ou protégé. Choisis un dossier où tu peux écrire."
+            return "The location is unavailable or protected. Choose a folder you can write to."
         }
-        if source.contains("openssl") { return "Le certificat de l’hôte n’a pas pu être créé. Vérifie la disponibilité d’OpenSSL sur ce Mac." }
+        if source.contains("openssl") { return "The host certificate could not be created. Check that OpenSSL is available on this Mac." }
         if joining {
             if source.contains("expired") || source.contains("invite looks like") || source.contains("https invitation") {
-                return "L’invitation est incomplète ou expirée. Demande à l’équipe de la copier à nouveau."
+                return "The invitation is incomplete or expired. Ask your team to copy it again."
             }
             if source.contains("does not advertise") {
-                return "Cet hôte ne dispose pas du contrôle INVARIANT. Demande une invitation à un espace compatible."
+                return "This host does not run the INVARIANT check. Ask for an invitation to a compatible workspace."
             }
             if source.contains("key does not match") || source.contains("certificate") {
-                return "L’identité de l’hôte n’a pas pu être vérifiée. Demande une invitation récente au responsable."
+                return "The host's identity could not be verified. Ask the owner for a fresh invitation."
             }
-            return "Impossible de rejoindre l’espace. Vérifie le réseau et demande au responsable si l’app est ouverte sur le Mac hôte."
+            return "Could not join the workspace. Check the network and ask the owner whether the app is open on the host Mac."
         }
-        return "L’espace n’a pas pu démarrer. Vérifie que le dossier est accessible et réessaie."
+        return "The workspace could not start. Check that the folder is accessible and try again."
     }
 }

@@ -73,9 +73,9 @@ struct ManagerView: View {
             VStack(alignment: .leading, spacing: 13) {
                 HStack(alignment: .top, spacing: 18) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Carte d’activité")
+                        Text("Activity map")
                             .font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                        Text("Suis les demandes de l’équipe, de leur origine à leur destination.")
+                        Text("Follow your team's requests from where they start to where they land.")
                             .font(.callout).foregroundStyle(Brand.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -92,9 +92,9 @@ struct ManagerView: View {
                     }
                     Spacer(minLength: 0)
                     if memberID != nil {
-                        Button("Effacer la sélection du membre", systemImage: "xmark.circle") { resetSelection() }
+                        Button("Clear member selection", systemImage: "xmark.circle") { resetSelection() }
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
-                            .help("Effacer la sélection du membre")
+                            .help("Clear member selection")
                     }
                 }
             }
@@ -118,12 +118,12 @@ struct ManagerView: View {
     }
 
     private var snapshotTitle: String {
-        if isDemo { return "Démonstration" }
+        if isDemo { return "Demo" }
         if !details.online, let snapshotDate {
-            return "Dernier relevé à \(snapshotDate.formatted(.dateTime.hour().minute()))"
+            return "Last snapshot at \(snapshotDate.formatted(.dateTime.hour().minute()))"
         }
-        if !details.online { return "Hôte hors ligne" }
-        return details.tracking == nil ? "Suivi réseau indisponible" : "Relevé de l’hôte"
+        if !details.online { return "Host offline" }
+        return details.tracking == nil ? "Network activity unavailable" : "Host snapshot"
     }
 
     private var snapshotIcon: String {
@@ -133,9 +133,9 @@ struct ManagerView: View {
     }
 
     private var snapshotDescription: String {
-        if !details.online { return "L’hôte est hors ligne. Les données affichées viennent du dernier relevé." }
+        if !details.online { return "The host is offline. The data shown comes from the last snapshot." }
         guard let tracking = details.tracking else { return snapshotTitle }
-        return "Demandes en cours et jusqu’à \(tracking.retained) dernières demandes terminées pour cet espace."
+        return "Requests in progress and up to \(tracking.retained) recently finished requests for this workspace."
     }
 
     private func presenceButton(_ filter: MemberPresenceFilter) -> some View {
@@ -160,7 +160,7 @@ struct ManagerView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(filter.title), \(count) membres")
+        .accessibilityLabel("\(filter.title), \(count) members")
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
@@ -177,7 +177,7 @@ struct ManagerView: View {
                 }
                 .accessibilityElement(children: .combine)
             } else {
-                Text("Sélectionne un membre ou une ligne du journal pour examiner son activité.")
+                Text("Select a member or a log line to inspect its activity.")
                     .font(.callout).foregroundStyle(Brand.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -190,12 +190,12 @@ struct ManagerView: View {
 
     private var pagination: some View {
         HStack(spacing: 8) {
-            Button("Membres précédents", systemImage: "chevron.left") { page = currentPage - 1 }
+            Button("Previous members", systemImage: "chevron.left") { page = currentPage - 1 }
                 .disabled(currentPage == 0)
             Text("\(currentPage + 1) / \(pageCount)")
                 .font(.caption.monospacedDigit()).foregroundStyle(Brand.muted)
-                .accessibilityLabel("Page membres \(currentPage + 1) sur \(pageCount)")
-            Button("Membres suivants", systemImage: "chevron.right") { page = currentPage + 1 }
+                .accessibilityLabel("Members page \(currentPage + 1) of \(pageCount)")
+            Button("Next members", systemImage: "chevron.right") { page = currentPage + 1 }
                 .disabled(currentPage + 1 == pageCount)
         }
         .labelStyle(.iconOnly)
@@ -205,24 +205,24 @@ struct ManagerView: View {
     private var journal: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                Text("Journal de l’espace").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text("Workspace log").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 10)
                 if traceID != nil {
-                    Button("Reprendre le suivi", systemImage: "arrow.clockwise") {
+                    Button("Resume tracking", systemImage: "arrow.clockwise") {
                         traceID = nil
                         page = nil
                     }
                     .buttonStyle(.borderless)
                 } else if selectedTrace != nil {
-                    Label("Dernière activité", systemImage: "clock")
+                    Label("Last activity", systemImage: "clock")
                         .font(.caption).foregroundStyle(Brand.muted)
                 }
                 feedControl
             }
             if let member = details.members.first(where: { $0.id == memberID }) {
                 HStack(spacing: 8) {
-                    Text("Activité de \(member.name)").font(.callout.weight(.medium))
-                    Button("Tous les membres") { resetSelection() }.buttonStyle(.borderless)
+                    Text("Activity of \(member.name)").font(.callout.weight(.medium))
+                    Button("All members") { resetSelection() }.buttonStyle(.borderless)
                 }
             }
             if traces.isEmpty {
@@ -259,19 +259,19 @@ struct ManagerView: View {
         .background(Brand.canvas, in: RoundedRectangle(cornerRadius: 7))
         .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(Brand.rule).allowsHitTesting(false) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Type d’activité")
+        .accessibilityLabel("Activity type")
     }
 
     private var emptyMessage: String {
         switch feed {
         case .requests where details.tracking == nil:
-            "L’hôte ne fournit pas de relevé des demandes réseau. Consulte l’onglet Décisions pour le journal de sécurité."
+            "The host does not report network requests. See the Decisions tab for the security log."
         case .decisions where !details.monitoringAvailable:
-            "Le journal de sécurité est temporairement indisponible."
+            "The security log is temporarily unavailable."
         case .requests:
-            "Aucune demande observée pour les membres affichés."
+            "No requests seen for the members shown."
         case .decisions:
-            "Aucune décision enregistrée pour les membres affichés."
+            "No decisions recorded for the members shown."
         }
     }
 
@@ -303,7 +303,7 @@ struct ManagerView: View {
             if traces.count > visible.count {
                 Divider()
                 HStack {
-                    Button("Afficher les \(traces.count) entrées") { expanded = true }
+                    Button("Show all \(traces.count) entries") { expanded = true }
                         .buttonStyle(.borderless)
                     Spacer()
                 }
@@ -355,8 +355,8 @@ struct ManagerView: View {
 }
 
 private enum ManagerFeed: String, CaseIterable, Identifiable {
-    case requests = "Demandes"
-    case decisions = "Décisions"
+    case requests = "Requests"
+    case decisions = "Decisions"
     var id: Self { self }
 }
 
@@ -374,7 +374,7 @@ private enum MemberPresenceFilter: CaseIterable, Identifiable {
     }
 
     var title: String {
-        state?.title ?? "Tous les membres"
+        state?.title ?? "All members"
     }
 
     func matches(_ presence: Presence) -> Bool {
@@ -430,12 +430,12 @@ enum ManagerTrace: Identifiable {
         switch self {
         case let .request(request):
             switch request.target {
-            case .gate: "Contrôle"
-            case .database: "Base de données"
-            case .storage: "Stockage"
+            case .gate: "Check"
+            case .database: "Database"
+            case .storage: "Storage"
             }
         case let .decision(event):
-            event.committed ? "Fichiers partagés" : "Contrôle"
+            event.committed ? "Shared files" : "Check"
         }
     }
 
@@ -490,17 +490,17 @@ enum ManagerTrace: Identifiable {
         switch self {
         case let .request(request):
             let started = request.date.formatted(.dateTime.hour().minute().second())
-            guard let finishedAt = request.finishedAt else { return "Début à \(started). Réponse de l’hôte attendue." }
+            guard let finishedAt = request.finishedAt else { return "Started at \(started). Waiting for the host to answer." }
             let elapsed = Duration.milliseconds(Int(max(0, finishedAt - request.startedAt)))
                 .formatted(.units(allowed: [.seconds, .milliseconds], width: .abbreviated, maximumUnitCount: 2))
-            let result = if let code = request.status { "Réponse HTTP \(code)" } else { "Connexion interrompue" }
+            let result = if let code = request.status { "HTTP response \(code)" } else { "Connection interrupted" }
             let note = request.kind == .changes || request.kind == .upload
-                ? " La publication des changements est indiquée dans Décisions." : ""
-            return "Début à \(started). \(result) après \(elapsed).\(note)"
+                ? " Whether the changes were published is shown under Decisions." : ""
+            return "Started at \(started). \(result) after \(elapsed).\(note)"
         case let .decision(event):
             let metadata = [
-                event.policyRule.map { "Règle \($0)" },
-                event.detectorVerdict.map { "Évaluation \($0.replacingOccurrences(of: "_", with: " "))" },
+                event.policyRule.map { "Rule \($0)" },
+                event.detectorVerdict.map { "Assessment \($0.replacingOccurrences(of: "_", with: " "))" },
                 event.latency.map { "\($0) ms" }
             ].compactMap { $0 }.joined(separator: " · ")
             return metadata.isEmpty ? event.reason : event.reason + "\n" + metadata
@@ -508,8 +508,8 @@ enum ManagerTrace: Identifiable {
     }
 
     private func requestState(_ request: WorkspaceRequest) -> String {
-        if request.inProgress { return "En cours" }
-        if let code = request.status { return code < 400 ? "Réponse reçue" : "Erreur HTTP \(code)" }
-        return "Interrompue"
+        if request.inProgress { return "In progress" }
+        if let code = request.status { return code < 400 ? "Response received" : "HTTP error \(code)" }
+        return "Interrupted"
     }
 }

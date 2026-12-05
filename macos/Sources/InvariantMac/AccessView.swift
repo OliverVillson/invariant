@@ -42,7 +42,7 @@ struct AccessView: View {
                             fileRow(file)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityHint(file.dir ? "Ouvre ce dossier" : "Affiche ce fichier dans le Finder")
+                        .accessibilityHint(file.dir ? "Opens this folder" : "Shows this file in the Finder")
                     }
                     if file.id != model.files.last?.id { Divider().padding(.leading, 50) }
                 }
@@ -71,7 +71,7 @@ struct AccessView: View {
             }
             if !model.folder.isEmpty {
                 HStack(spacing: 8) {
-                    Button("Dossier parent", systemImage: "arrow.up") {
+                    Button("Parent folder", systemImage: "arrow.up") {
                         browse(model.folder.split(separator: "/").dropLast().joined(separator: "/"))
                     }
                     .buttonStyle(.borderless)
@@ -79,7 +79,7 @@ struct AccessView: View {
                         .foregroundStyle(Brand.muted)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .accessibilityLabel("Dossier actuel, \(model.folder)")
+                        .accessibilityLabel("Current folder, \(model.folder)")
                 }
                 .font(.callout)
             }
@@ -88,13 +88,13 @@ struct AccessView: View {
 
     private var fileTitle: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(model.demo ? "Fichiers de démonstration" : "Fichiers de l’espace")
+            Text(model.demo ? "Demo files" : "Workspace files")
                 .font(.title2.weight(.medium))
                 .accessibilityAddTraits(.isHeader)
             if !model.demo {
                 Text(model.details?.online ?? space.online
-                     ? "Parcours les fichiers disponibles ici."
-                     : "Hôte hors ligne. Tu peux consulter les fichiers encore disponibles.")
+                     ? "Browse the files available here."
+                     : "Host offline. You can still view the files that are available.")
                     .font(.callout)
                     .foregroundStyle(Brand.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -105,12 +105,12 @@ struct AccessView: View {
     @ViewBuilder private var fileActions: some View {
         if !model.demo {
             HStack(spacing: 8) {
-                Button("Ouvrir dans le Finder", systemImage: "arrow.up.right") {
+                Button("Open in Finder", systemImage: "arrow.up.right") {
                     openInFinder(model.folder, directory: true)
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(locatingFile)
-                Button("Actualiser", systemImage: "arrow.clockwise") { browse(model.folder) }
+                Button("Refresh", systemImage: "arrow.clockwise") { browse(model.folder) }
                     .buttonStyle(.bordered)
                     .disabled(refreshing)
             }
@@ -119,9 +119,9 @@ struct AccessView: View {
 
     private var emptyFolder: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Aucun fichier à afficher")
+            Text("No files to show")
                 .font(.headline)
-            Text("Dépose tes fichiers dans le Finder. Les fichiers envoyés par l’équipe arrivent aussi ici.")
+            Text("Drop your files in the Finder. Files sent by your team arrive here too.")
                 .font(.callout)
                 .foregroundStyle(Brand.muted)
         }
@@ -153,7 +153,7 @@ struct AccessView: View {
 
     private var fileLocation: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Emplacement de cet espace").font(.caption.weight(.medium))
+            Text("Workspace location").font(.caption.weight(.medium))
             Text(space.root)
                 .foregroundStyle(Brand.muted)
                 .font(.caption.monospaced())
@@ -190,10 +190,10 @@ struct AccessView: View {
 
     private var serverDescription: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Dossiers réseau (NAS)")
+            Text("Network folders (NAS)")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("Saisis l’adresse SMB fournie par ton équipe pour ouvrir le partage dans le Finder.")
+            Text("Enter the SMB address your team gave you to open the share in the Finder.")
                 .font(.callout)
                 .foregroundStyle(Brand.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -201,7 +201,7 @@ struct AccessView: View {
     }
 
     private var serverAction: some View {
-        Button("Connecter un serveur", systemImage: "arrow.up.right") { showsServerConnection = true }
+        Button("Connect to a server", systemImage: "arrow.up.right") { showsServerConnection = true }
             .buttonStyle(.bordered)
     }
 
@@ -228,12 +228,12 @@ struct AccessView: View {
             }.value
             guard model.selected?.id == workspaceID else { return }
             guard let destination else {
-                finderError = "Cet emplacement n’est plus disponible. Actualise les fichiers ou vérifie que le volume est monté."
+                finderError = "This location is no longer available. Refresh the files or check that the volume is mounted."
                 return
             }
             if directory {
                 if !NSWorkspace.shared.open(destination) {
-                    finderError = "Le Finder n’a pas pu ouvrir ce dossier."
+                    finderError = "The Finder could not open this folder."
                 }
             } else {
                 NSWorkspace.shared.activateFileViewerSelecting([destination])
@@ -250,18 +250,18 @@ private struct ServerConnectionSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            Text("Connecter un serveur de fichiers")
+            Text("Connect to a file server")
                 .font(.title2.weight(.medium))
                 .accessibilityAddTraits(.isHeader)
-            Text("Colle l’adresse SMB fournie par ton équipe. Le Finder utilise les droits et identifiants du serveur.")
+            Text("Paste the SMB address your team gave you. The Finder uses the server's permissions and credentials.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Adresse du serveur").font(.callout.weight(.medium))
-                TextField("smb://nas.equipe.local/Projets", text: $address)
+                Text("Server address").font(.callout.weight(.medium))
+                TextField("smb://nas.team.local/Projects", text: $address)
                     .textFieldStyle(.roundedBorder)
                     .focused($addressFocused)
-                    .accessibilityLabel("Adresse du serveur")
+                    .accessibilityLabel("Server address")
                     .onChange(of: address) { error = nil }
             }
             if let error {
@@ -273,8 +273,8 @@ private struct ServerConnectionSheet: View {
             Divider()
             HStack {
                 Spacer()
-                Button("Annuler") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Continuer dans le Finder", action: connect)
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Continue in Finder", action: connect)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -287,12 +287,12 @@ private struct ServerConnectionSheet: View {
 
     private func connect() {
         guard let url = AccessDestination.smb(address) else {
-            error = "Saisis uniquement l’adresse SMB, par exemple smb://nas.equipe.local/Projets."
+            error = "Enter only the SMB address, for example smb://nas.team.local/Projects."
             addressFocused = true
             return
         }
         if NSWorkspace.shared.open(url) { dismiss() }
-        else { error = "Le Finder n’a pas pu ouvrir cette adresse. Vérifie le nom du serveur." }
+        else { error = "The Finder could not open this address. Check the server name." }
     }
 }
 

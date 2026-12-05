@@ -20,7 +20,7 @@ struct WorkspaceReviewView: View {
         VStack(alignment: .leading, spacing: 15) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("Modifications à synchroniser")
+                    Text("Changes")
                         .font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
                     Text(instructions)
                         .font(.callout).foregroundStyle(Brand.muted)
@@ -29,10 +29,10 @@ struct WorkspaceReviewView: View {
                 Spacer(minLength: 10)
                 if canManage {
                     if host.overview?.stopped == true {
-                        Button("Reprendre les écritures") { Task { await host.suspend("*", false) } }
+                        Button("Resume writes") { Task { await host.suspend("*", false) } }
                             .buttonStyle(.bordered).disabled(host.busy)
                     } else {
-                        Button("Suspendre les écritures", systemImage: "pause") { confirmStop = true }
+                        Button("Stop writes", systemImage: "pause") { confirmStop = true }
                             .buttonStyle(.bordered).disabled(host.busy)
                     }
                 }
@@ -46,13 +46,13 @@ struct WorkspaceReviewView: View {
             if host.events.isEmpty {
                 if host.overview != nil {
                     ContentUnavailableView(
-                        "Aucune modification enregistrée",
+                        "No changes recorded",
                         systemImage: "tray",
-                        description: Text("Les modifications vérifiées par l’hôte apparaîtront ici.")
+                        description: Text("Changes checked by the host appear here.")
                     )
                     .frame(maxWidth: .infinity, minHeight: 180)
                 } else if host.problem == nil {
-                    ProgressView("Chargement des modifications…")
+                    ProgressView("Loading changes…")
                         .frame(maxWidth: .infinity, minHeight: 150)
                 }
             } else {
@@ -71,7 +71,7 @@ struct WorkspaceReviewView: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 410)
                     } else {
-                        ContentUnavailableView("Choisis une modification", systemImage: "doc.text")
+                        ContentUnavailableView("Choose a change", systemImage: "doc.text")
                             .frame(maxWidth: .infinity)
                             .frame(height: 410)
                     }
@@ -85,30 +85,30 @@ struct WorkspaceReviewView: View {
         .onChange(of: host.events.map(\.id), initial: true) { _, ids in
             if selectedID.map(ids.contains) != true { selectedID = ids.first }
         }
-        .alert("Action refusée par l’hôte", isPresented: Binding(
+        .alert("Action refused by the host", isPresented: Binding(
             get: { host.actionError != nil },
             set: { if !$0 { host.actionError = nil } }
         )) {
-            Button("Fermer", role: .cancel) {}
+            Button("Close", role: .cancel) {}
         } message: {
             Text(host.actionError ?? "")
         }
-        .confirmationDialog("Suspendre toutes les écritures de cet espace ?", isPresented: $confirmStop) {
-            Button("Suspendre les écritures", role: .destructive) { Task { await host.suspend("*", true) } }
+        .confirmationDialog("Stop all writes to this workspace?", isPresented: $confirmStop) {
+            Button("Stop writes", role: .destructive) { Task { await host.suspend("*", true) } }
         } message: {
-            Text("Les membres gardent l’accès aux fichiers reçus. Les changements restent locaux jusqu’à la reprise.")
+            Text("Members keep access to the files they have received. Changes stay local until writes resume.")
         }
     }
 
     private var instructions: String {
-        guard let overview = host.overview else { return "Consulte le résultat des vérifications effectuées par l’hôte." }
-        if overview.stopped { return "Les écritures sont suspendues. Les fichiers déjà reçus restent accessibles." }
+        guard let overview = host.overview else { return "See the result of the checks the host has run." }
+        if overview.stopped { return "Writes are stopped. Files already received stay available." }
         if overview.service?.health?.mode == "human_review" {
-            return overview.admin ? "Vérifie chaque modification avant de la publier dans les dossiers des membres."
-                                  : "Tes modifications doivent être validées par le responsable avant leur partage."
+            return overview.admin ? "Check each change before it is published to members' folders."
+                                  : "Your changes must be approved by the owner before they are shared."
         }
-        return overview.admin ? "Vérifie les modifications retenues et décide de leur publication."
-                              : "Consulte l’état de tes modifications envoyées à l’hôte."
+        return overview.admin ? "Check the changes held for review and decide whether to publish them."
+                              : "See the state of the changes you sent to the host."
     }
 
     private func row(_ event: DecisionEvent) -> some View {

@@ -35,13 +35,13 @@ struct ManagerTopology: View {
                         .id(animatedRequest).accessibilityHidden(true).allowsHitTesting(false)
                 }
 
-                sectionTitle("Membres", in: map.members)
+                sectionTitle("Members", in: map.members)
                 sectionTitle("SyncHack", in: map.host)
-                sectionTitle("Validation", in: map.gate)
-                sectionTitle("Données", in: map.database)
+                sectionTitle("Review", in: map.gate)
+                sectionTitle("Data", in: map.database)
 
                 if members.isEmpty && historicalActor == nil {
-                    Text("Aucun membre affiché")
+                    Text("No members shown")
                         .font(.caption).foregroundStyle(Brand.muted)
                         .frame(width: map.members.width, alignment: .leading)
                         .position(x: map.members.midX, y: map.host.midY)
@@ -53,12 +53,12 @@ struct ManagerTopology: View {
                         .position(x: rect.midX, y: rect.midY)
                 }
                 if let historicalActor {
-                    station(historicalActor, "Source archivée", icon: "clock", in: map.member(at: members.count))
+                    station(historicalActor, "Archived source", icon: "clock", in: map.member(at: members.count))
                 }
-                station("Hôte", details.online ? "Accessible" : "Hors ligne", icon: "server.rack", in: map.host)
-                station("Contrôle", gateCaption, icon: "checkmark.shield", in: map.gate, checkpoint: true)
-                station("Base de données", "Versions et journal", icon: "cylinder", in: map.database)
-                station("Stockage", storageCaption, icon: "externaldrive", in: map.storage)
+                station("Host", details.online ? "Reachable" : "Offline", icon: "server.rack", in: map.host)
+                station("Check", gateCaption, icon: "checkmark.shield", in: map.gate, checkpoint: true)
+                station("Database", "Versions and log", icon: "cylinder", in: map.database)
+                station("Storage", storageCaption, icon: "externaldrive", in: map.storage)
             }
         }
         .frame(height: boardHeight)
@@ -72,15 +72,15 @@ struct ManagerTopology: View {
     }
 
     private var storageCaption: String {
-        guard let storage = details.tracking?.storage else { return "Contenu de l’espace" }
-        let format = ByteCountFormatStyle(style: .file).locale(Locale(identifier: "fr_FR"))
+        guard let storage = details.tracking?.storage else { return "Workspace contents" }
+        let format = ByteCountFormatStyle(style: .file)
         let used = storage.usedBytes.formatted(format)
-        guard storage.quotaBytes > 0 else { return "\(used) · Sans quota" }
+        guard storage.quotaBytes > 0 else { return "\(used) · No quota" }
         return "\(used) / \(storage.quotaBytes.formatted(format))"
     }
 
     private var gateCaption: String {
-        details.reviewOnly == true && details.gate == "ready" ? "Revue humaine" : details.gateTitle
+        details.reviewOnly == true && details.gate == "ready" ? "Human review" : details.gateTitle
     }
 
     private func sectionTitle(_ title: String, in rect: CGRect) -> some View {
@@ -100,7 +100,7 @@ struct ManagerTopology: View {
                 PresenceMark(presence: member.presence)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(member.name).font(.callout.weight(.medium)).lineLimit(1)
-                    Text(member.you ? "Cet appareil · \(member.presence.title.lowercased())" : member.presence.title)
+                    Text(member.you ? "This device · \(member.presence.title.lowercased())" : member.presence.title)
                         .font(.caption).foregroundStyle(Brand.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -113,8 +113,8 @@ struct ManagerTopology: View {
         }
         .buttonStyle(.plain)
         .help("\(member.name) · \(member.presence.title)")
-        .accessibilityLabel("\(member.name), \(member.presence.title), \(member.owner ? "responsable" : "membre")")
-        .accessibilityHint("Filtre le journal sur ce membre")
+        .accessibilityLabel("\(member.name), \(member.presence.title), \(member.owner ? "owner" : "member")")
+        .accessibilityHint("Filters the log to this member")
         .accessibilityAddTraits(member.id == selectedMember ? .isSelected : [])
     }
 

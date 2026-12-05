@@ -17,7 +17,7 @@ struct InvariantMacApp: App {
             CommandGroup(after: .appInfo) { OpeningFilmCommand() }
         }
 
-        Window("Journal de sécurité", id: "activity") {
+        Window("Security log", id: "activity") {
             ActivityView(host: host)
                 .frame(minWidth: 970, minHeight: 610)
                 .tint(Brand.accent)
@@ -25,7 +25,7 @@ struct InvariantMacApp: App {
         }
         .defaultSize(width: 1240, height: 760)
 
-        Window("Film d’ouverture", id: "opening-film") {
+        Window("Opening film", id: "opening-film") {
             OpeningFilmView().frame(minWidth: 450, minHeight: 282)
         }
         .defaultSize(width: 720, height: 450)
@@ -42,10 +42,10 @@ private struct MenuBarMenu: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Espaces de travail") { show("workspaces") }
-        Button("Journal de sécurité") { show("activity") }
+        Button("Workspaces") { show("workspaces") }
+        Button("Security log") { show("activity") }
         Divider()
-        Button("Quitter INVARIANT") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit INVARIANT") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 
     private func show(_ id: String) {
@@ -58,7 +58,7 @@ private struct OpeningFilmCommand: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Voir le film d’ouverture") { openWindow(id: "opening-film") }
+        Button("Watch the opening film") { openWindow(id: "opening-film") }
     }
 }
 
@@ -69,11 +69,11 @@ private struct OpeningFilmView: View {
     var body: some View {
         Group {
             if reduceMotion, let url = asset("webp"), let poster = NSImage(contentsOf: url) {
-                Image(nsImage: poster).resizable().scaledToFit().accessibilityLabel("Film d’ouverture INVARIANT")
+                Image(nsImage: poster).resizable().scaledToFit().accessibilityLabel("INVARIANT opening film")
             } else if let player {
-                VideoPlayer(player: player).accessibilityLabel("Film d’ouverture INVARIANT")
+                VideoPlayer(player: player).accessibilityLabel("INVARIANT opening film")
             } else if asset("mp4") == nil {
-                ContentUnavailableView("Film d’ouverture indisponible", systemImage: "play.rectangle")
+                ContentUnavailableView("Opening film unavailable", systemImage: "play.rectangle")
                     .foregroundStyle(Brand.paper)
             }
         }
