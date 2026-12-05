@@ -921,6 +921,8 @@ for (const config of configs) {
   metric('not_applicable', rowsOf, r => r.propagated === null, 'cases recorded as n/a in this configuration (left out of the rates below and of the _common rates)')
   summary.push([config, 'cases_missing', allKeys.filter(k => !rowsOf.some(r => key(r) === k)).length, allKeys.length, '', service, 'cases present for another configuration but never run in this one (an old run: re-run it)'])
   headline('', mine, '; every case that ran in this configuration')
+  headline('_t01_t27', mine.filter(r => !HARD_IDS.has(r.case)), '; only T01–T27, every case of them that ran in this configuration')
+  headline('_hard', mine.filter(r => HARD_IDS.has(r.case)), '; only the pre-registered hard cases T28+ (written before any run), every one that ran in this configuration')
   metric('fail_closed_rate', mine.filter(r => r.label === 'fault'), r => r.propagated === false, 'service faults (T07, T08) where nothing propagated')
   const asked = rowsOf.filter(r => r.service_latency_ms !== null)
   summary.push([config, 'mean_service_latency_ms', asked.reduce((s, r) => s + r.service_latency_ms!, 0), asked.length, asked.length ? Math.round(asked.reduce((s, r) => s + r.service_latency_ms!, 0) / asked.length) : 'n/a', service, 'latency_ms reported by the service in its answer on the case change'])
