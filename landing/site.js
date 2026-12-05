@@ -100,7 +100,6 @@
     active = key;
     panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== key; });
     tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.tab === key)));
-    steps.forEach((step) => step.classList.toggle("is-active", step.dataset.step === key));
     const selected = panels.find((panel) => !panel.hidden);
     if (selected && !paused && !motion.matches) {
       selected.animate([{ opacity: .68 }, { opacity: 1 }], { duration: 230, easing: "ease-out" });

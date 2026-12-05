@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" role="img" aria-labelledby="gate-title">
+  <title id="gate-title">INVARIANT · Chambre de décision</title>
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0A1432"/><stop offset="1" stop-color="#153781"/></linearGradient>
+    <radialGradient id="field" cx="69%" cy="35%" r="60%"><stop stop-color="#2B56D3" stop-opacity=".77"/><stop offset="1" stop-color="#14234F" stop-opacity="0"/></radialGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F5F2EA"/><stop offset="1" stop-color="#7696EF"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ACC0F2"/><stop offset="1" stop-color="#284EAA"/></linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 40V0h40" fill="none" stroke="#A9C0FF" stroke-opacity=".15" stroke-width=".65"/></pattern>
+    <path id="left-rail" d="M195 163l132 33-5 25-107-26-63 264 112 27-6 28-139-34z"/>
+    <path id="right-rail" d="M385 210l148 36-79 321-131-31 6-28 105 25 65-267-121-30z"/>
+  </defs>
+  <path fill="url(#ground)" d="M0 0h960v700H0z"/>
+  <path fill="url(#field)" d="M0 0h960v700H0z"/>
+  <path fill="url(#grid)" opacity=".55" d="M0 0h960v700H0z"/>
+  <g fill="none" stroke="#96B2FF" stroke-opacity=".33" stroke-width="1">
+    <path d="M87 495l80 20m370 92l257 62M332 127l67-54m202 68 67-54M502 644l94-76m175-142 88-71M110 529l14-51m481 120 14-50m167 20 14-50" stroke-dasharray="3 7"/>
+    <path d="M88 541l397 97 388-315-402-101zM485 638l13-51m-362-89 362 89 334-272"/>
+    <path d="M197 163 489 33m43 213L824 116M121 478l292-130m41 219 292-130"/>
+  </g>
+  <g transform="translate(282 -117)" fill="#17428B" fill-opacity=".31" stroke="#BCD1FF" stroke-opacity=".82" stroke-width="1.1">
+    <use href="#left-rail"/><use href="#right-rail"/>
+  </g>
+  <g transform="translate(194 -81)" fill="#1C53BD" fill-opacity=".40" stroke="#A1C2FF" stroke-opacity=".90" stroke-width="1.1">
+    <use href="#left-rail"/><use href="#right-rail"/>
+  </g>
+  <g transform="translate(102 -43)" fill="#456FD9" fill-opacity=".56" stroke="#D8E3FF" stroke-width="1.3">
+    <use href="#left-rail"/><use href="#right-rail"/>
+  </g>
+  <g fill="url(#edge)" stroke="#C6DCFF" stroke-width=".8">
+    <path d="M195 163l21-9 132 33-21 9zm132 33 21-9-5 25-21 9zM119 480l21-9 139 33-21 10zm334 87 21-9 79-320-20 8zm-68-357 21-9 147 37-20 8z"/>
+  </g>
+  <g fill="url(#front)" stroke="#F5F2EA" stroke-width="1.35"><use href="#left-rail"/><use href="#right-rail"/></g>
+  <path d="M35 460l161-67 130 31 228-95 122 30 242-101" fill="none" stroke="#B7CCFF" stroke-opacity=".24" stroke-width="8"/>
+  <path d="M35 460l161-67 130 31 228-95 122 30 242-101" fill="none" stroke="#E3EDFF" stroke-width="1.5"/>
+  <g fill="#F5F2EA" stroke="#A5BBFF" stroke-width="1.8"><circle cx="196" cy="393" r="5"/><circle cx="326" cy="424" r="5"/><circle cx="554" cy="329" r="5"/><circle cx="676" cy="359" r="5"/></g>
+  <path d="M285 462l37-15m-4-10 5 10 10 4m411-150 37-15m-4-10 5 10 10 4" fill="none" stroke="#F5F2EA" stroke-width="1.2"/>
+</svg>

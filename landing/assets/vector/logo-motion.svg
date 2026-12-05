@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="id-title">
+  <title id="id-title">INVARIANT</title>
+  <defs>
+    <radialGradient id="halo" cx="50%" cy="42%" r="58%"><stop stop-color="#2348BC"/><stop offset="1" stop-color="#101420"/></radialGradient>
+    <linearGradient id="trace"><stop stop-color="#7CA6FF" stop-opacity=".04"/><stop offset=".48" stop-color="#B1C6FF"/><stop offset="1" stop-color="#7CA6FF" stop-opacity=".04"/></linearGradient>
+    <pattern id="field" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#AFBFFA" opacity=".28"/></pattern>
+  </defs>
+  <style>
+    .gate-left { animation: left-in 760ms 180ms cubic-bezier(.23, 1, .32, 1) both; }
+    .gate-right { animation: right-in 760ms 180ms cubic-bezier(.23, 1, .32, 1) both; }
+    .signal { animation: scan 1750ms 200ms linear both; }
+    .name { animation: type-in 420ms 890ms cubic-bezier(.23, 1, .32, 1) both; }
+    @keyframes left-in { from { opacity: 0; transform: translate(-29px, 15px); } to { opacity: 1; transform: translate(0, 0); } }
+    @keyframes right-in { from { opacity: 0; transform: translate(29px, -15px); } to { opacity: 1; transform: translate(0, 0); } }
+    @keyframes scan {
+      0% { opacity: 0; stroke-dashoffset: 650; }
+      17%, 68% { opacity: 1; }
+      100% { opacity: 0; stroke-dashoffset: -120; }
+    }
+    @keyframes type-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { .gate-left, .gate-right, .signal, .name { animation: none; } }
+  </style>
+  <path d="M0 0h640v400H0z" fill="url(#halo)"/>
+  <path d="M0 0h640v400H0z" fill="url(#field)"/>
+  <path d="M20 253 620 120m-600 149 600-133m-600 149 600-133" stroke="url(#trace)" opacity=".34" fill="none"/>
+  <path class="signal" d="M0 273 640 131" fill="none" stroke="#D8E5FF" stroke-width="2" opacity="0" stroke-dasharray="92 700"/>
+  <g fill="none" stroke="#F5F2EA" stroke-width="5.1" stroke-linecap="square" stroke-linejoin="round">
+    <path class="gate-left" d="M320 129h-32l-33 91h33"/>
+    <path class="gate-right" d="M352 129h33l-33 91h-32"/>
+  </g>
+  <g transform="translate(162 275) scale(.75)">
+    <g class="name" fill="none" stroke="#F5F2EA" stroke-width="4.2" stroke-linecap="square" transform-origin="0 0">
+      <path d="M83 47V17m14 30V17l22 30V17m11 0 11 30 11-30m6 30 12-30 12 30m-20-10h16"/>
+      <path d="M195 47V17h10c9 0 13 4 13 9s-4 9-13 9h-10m11 0 13 12m13 0V17m13 30 12-30 12 30m-20-10h16"/>
+      <path d="M282 47V17l22 30V17m10 0h22m-11 0v30"/>
+    </g>
+  </g>
+</svg>

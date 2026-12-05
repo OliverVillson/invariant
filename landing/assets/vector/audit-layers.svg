@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" role="img" aria-labelledby="audit-title">
+  <title id="audit-title">INVARIANT · Empreintes du journal</title>
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101420"/><stop offset="1" stop-color="#16336D"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#3158B5" stop-opacity=".16"/><stop offset="1" stop-color="#7EA1F8" stop-opacity=".46"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F5F2EA"/><stop offset="1" stop-color="#A7BCF8"/></linearGradient>
+    <pattern id="dot" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#ADC6FF" opacity=".25"/></pattern>
+    <path id="tile" d="M143 255l247-119 268 88-247 122z"/>
+  </defs>
+  <path fill="url(#night)" d="M0 0h800v640H0z"/>
+  <path fill="url(#dot)" d="M0 0h800v640H0z"/>
+  <g fill="none" stroke="#92ADE9" stroke-opacity=".46" stroke-width="1" stroke-dasharray="3 7"><path d="M143 255v202m247-322v203m268-114v206m-247-83v204M76 494l371 123m-371-123 72-36m434 64 116-56m-276 133 26 18"/></g>
+  <g fill="url(#glass)" stroke="#7E9DE8" stroke-width="1.1"><use href="#tile" transform="translate(0 189)"/><use href="#tile" transform="translate(0 128)"/><use href="#tile" transform="translate(0 66)"/></g>
+  <path d="M143 255l268 91 247-122v13L411 359l-268-91z" fill="#8CA4E5" stroke="#CFD9F5" stroke-width=".85"/>
+  <use href="#tile" fill="url(#paper)" stroke="#F5F2EA" stroke-width="1.3"/>
+  <g fill="none" stroke="#274BA8" stroke-width="1.5" opacity=".75">
+    <path d="M202 254l190-91 206 67-190 93zM232 265l190-93m-161 103 190-93m-160 104 190-94m-160 104 190-93m-160 104 190-94m-160 104 190-95"/>
+    <path d="M229 241l206 70m-176-84 206 69m-176-83 206 69m-176-84 206 69m-176-84 206 69m-176-84 206 68"/>
+  </g>
+  <path d="M232 266l29-14 60 20 60-29 59 20 30-15 58 20" fill="none" stroke="#F5F2EA" stroke-width="8" stroke-linejoin="round" opacity=".82"/>
+  <path d="M232 266l29-14 60 20 60-29 59 20 30-15 58 20" fill="none" stroke="#193BB1" stroke-width="3.3" stroke-linejoin="round"/>
+  <g fill="none" stroke="#C1D0FF" stroke-width="1.25" stroke-dasharray="3 4"><path d="M321 272v192m119-201v189m88-184v191"/></g>
+  <g fill="#F5F2EA" stroke="#2448DB" stroke-width="2"><circle cx="321" cy="272" r="5.5"/><circle cx="440" cy="263" r="5.5"/><circle cx="528" cy="268" r="5.5"/></g>
+  <g fill="#A7C0FD"><circle cx="321" cy="464" r="4"/><circle cx="440" cy="452" r="4"/><circle cx="528" cy="459" r="4"/></g>
+</svg>

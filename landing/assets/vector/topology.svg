@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 590" role="img" aria-labelledby="topology-title">
+  <title id="topology-title">INVARIANT · Graphe des flux</title>
+  <defs>
+    <pattern id="dot" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".95" fill="#2448DB" opacity=".24"/></pattern>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101420"/><stop offset="1" stop-color="#183777"/></linearGradient>
+    <linearGradient id="flow"><stop stop-color="#9DAEFC"/><stop offset=".49" stop-color="#2448DB"/><stop offset="1" stop-color="#507CF3"/></linearGradient>
+  </defs>
+  <path d="M0 0h1000v590H0z" fill="#F5F2EA"/>
+  <path d="M0 0h1000v590H0z" fill="url(#dot)"/>
+  <g fill="none" stroke="#7B8BAD" stroke-width="1.8">
+    <path d="M186 159h59c76 0 91 122 168 122m-227 170h59c78 0 92-123 168-123m159-56c113 0 140-127 249-127m-249 181c113 0 140 128 249 128" stroke-dasharray="4 8"/>
+    <path d="M187 305h630" opacity=".35"/>
+  </g>
+  <g fill="none" stroke="url(#flow)" stroke-width="3.6" stroke-linecap="round">
+    <path d="M187 306h221m166 0h247"/>
+    <path d="M187 161h58c72 0 94 118 155 118" opacity=".55"/>
+  </g>
+  <path d="M420 251v103m154-103v103" fill="none" stroke="#2448DB" stroke-width="1.1" stroke-dasharray="3 7"/>
+  <g fill="#F5F2EA" stroke="#A5B0CB" stroke-width="1.4">
+    <rect x="77" y="124" width="113" height="72" rx="8"/><rect x="77" y="270" width="113" height="72" rx="8" stroke="#2448DB"/>
+    <rect x="77" y="415" width="113" height="72" rx="8"/><rect x="820" y="109" width="107" height="72" rx="8"/>
+    <rect x="820" y="270" width="107" height="72" rx="8" stroke="#2448DB"/><rect x="820" y="419" width="107" height="72" rx="8"/>
+  </g>
+  <rect x="415" y="237" width="161" height="139" rx="12" fill="url(#ink)"/>
+  <path d="M495 278h-18l-17 55h18m18 0h18l17-55h-18" fill="none" stroke="#F5F2EA" stroke-width="3.7" stroke-linecap="square" stroke-linejoin="round"/>
+  <g fill="none" stroke="#6A7995" stroke-width="2" stroke-linecap="round">
+    <path d="M123 154h47m-47 13h32m-32 146h35m-35-13h46m-46 145h36m-36 13h26"/>
+    <path d="M845 146c0-6 14-11 31-11s31 5 31 11-14 11-31 11-31-5-31-11zm0 0v19m62-19v19m-62 0c0 6 14 11 31 11s31-5 31-11" transform="translate(60 29) scale(.93 .78)"/>
+    <path d="M850 437h45l8 13v13h-60v-13zm-6 13h59m-10 7h3"/>
+  </g>
+  <g fill="none" stroke="#2448DB" stroke-width="2">
+    <path d="M853 293h21l5 6h13a4 4 0 0 1 4 4v15h-45v-21a4 4 0 0 1 2-4z"/>
+    <circle cx="105" cy="451" r="5" stroke="#6A7995"/>
+  </g>
+  <g fill="#2448DB"><circle cx="105" cy="160" r="5" opacity=".48"/><circle cx="105" cy="306" r="5"/><circle cx="262" cy="306" r="4"/><circle cx="419" cy="306" r="4"/><circle cx="573" cy="306" r="4"/><circle cx="815" cy="306" r="4"/></g>
+  <path d="M601 300l10 6-10 6m88-12 10 6-10 6" fill="none" stroke="#2448DB" stroke-width="1.9"/>
+</svg>
