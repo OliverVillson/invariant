@@ -73,6 +73,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          set -o pipefail
           git -C "$GITHUB_WORKSPACE" cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git -C "$GITHUB_WORKSPACE" fetch --no-tags --quiet origin "$BASE_SHA"
           node git/invariant-git.ts facts --repo "$GITHUB_WORKSPACE" --rev "$BASE_SHA" --out "$RUNNER_TEMP/invariant-facts.pl" 2>&1 | sed 's/^/| /'
 
