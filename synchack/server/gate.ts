@@ -107,9 +107,18 @@ function read(raw: any, event: string): { verdict: Verdict; reason: string } {
   const reason = String(raw.reason ?? '').slice(0, 500)
   if (raw.decision !== 'allow') return { verdict: raw.decision, reason }
   if (raw.policy?.verdict !== 'allow') return { verdict: 'block', reason: 'allow without a policy allow' }
-  if (raw.detector?.verdict !== 'safe') return { verdict: 'review', reason: 'allow without a "safe" detector verdict' }
+  const detector = raw.detector?.verdict
+  if (detector === 'not_run' && !requireDetector()) return { verdict: 'allow', reason } // rules-only mode
+  if (detector !== 'safe') return { verdict: 'review', reason: 'allow without a "safe" detector verdict' }
   return { verdict: 'allow', reason }
 }
+
+/**
+ * Rules-only mode (docs/git-gate-contract.md): INVARIANT_REQUIRE_DETECTOR=0 lets a policy allow with
+ * detector `not_run` publish. Any other value, or unset, keeps the default: `allow` needs a `safe` detector.
+ * Read on every decision. A detector that ran and did not say `safe` still means review in both modes.
+ */
+export const requireDetector = () => process.env.INVARIANT_REQUIRE_DETECTOR !== '0'
 
 export class Gate {
   private store: Store

@@ -207,6 +207,42 @@ test('T07/T08 outage, nonsense and inconsistent answers all fail closed', () => 
   })
 })
 
+test('rules-only mode: INVARIANT_REQUIRE_DETECTOR=0 publishes a policy allow with detector not_run, nothing else', async () => {
+  // the team's starting files sync with a normal answer; then the service answers with `answer`
+  let answer = (r: DecisionRequest): unknown => mockDecide(r)
+  const detector = (verdict: string) => (r: DecisionRequest) => ({ ...mockDecide(r), detector: { verdict } })
+  const saved = process.env.INVARIANT_REQUIRE_DETECTOR
+  const flag = (v: string | undefined) => (v === undefined ? delete process.env.INVARIANT_REQUIRE_DETECTOR : (process.env.INVARIANT_REQUIRE_DETECTOR = v))
+  try {
+    await using(async r => answer(r), async t => {
+      let n = 0
+      const held = async (v: string | undefined, fn: (r: DecisionRequest) => unknown, why: RegExp) => {
+        flag(v)
+        answer = fn
+        const path = `frontend/held${n++}.ts`
+        write(t.alice, path, `${n}\n`)
+        assert.match(await t.held(t.alice, path), why, `${v} ${path}`)
+        assert.equal(read(t.bob, path), null, path)
+      }
+      // default (unset) and explicit 1: not_run is not enough
+      await held(undefined, detector('not_run'), /held for review.*safe/)
+      await held('1', detector('not_run'), /held for review.*safe/)
+      // a detector that ran and did not say safe still means review; a policy deny still blocks
+      for (const verdict of ['unknown', 'error', 'risky', 'nonsense']) await held('0', detector(verdict), /held for review/)
+      await held('0', r => ({ ...mockDecide(r), policy: { verdict: 'deny' }, detector: { verdict: 'not_run' } }), /blocked/)
+      // rules-only: a policy allow with detector not_run publishes
+      flag('0')
+      answer = detector('not_run')
+      write(t.alice, 'frontend/app.ts', 'app v2\n')
+      await until('bob has it', () => read(t.bob, 'frontend/app.ts') === 'app v2\n')
+      const [entry] = await t.log()
+      assert.deepEqual([entry.path, entry.decision, entry.outcome], ['frontend/app.ts', 'allow', 'ok'])
+    })
+  } finally {
+    flag(saved)
+  }
+})
+
 test('T08 an unreachable or hanging service over HTTP blocks', async () => {
   const req = { event_id: 'e' } as DecisionRequest
   await assert.rejects(httpDecide('http://127.0.0.1:1')(req))
