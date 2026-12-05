@@ -25,8 +25,8 @@ struct DecisionDetail: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(event.decision.rawValue.uppercased(), systemImage: event.decision.symbol)
-                .font(.system(.caption, design: .monospaced).weight(.semibold))
+            Label(event.decision.title, systemImage: event.decision.symbol)
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(Brand.paper)
                 .padding(.vertical, 4)
                 .padding(.horizontal, 8)
@@ -92,7 +92,7 @@ struct DecisionDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             if let diff = pending.diff {
                 ScrollView {
-                    Text(diff.isEmpty ? "(no line changes)" : diff)
+                    Text(diff.isEmpty ? AttributedString("(no line changes)") : colored(diff))
                         .font(.system(.callout, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,6 +137,18 @@ struct DecisionDetail: View {
         } message: {
             Text("The change from \(event.actor) is written to every member's folder.")
         }
+    }
+
+    /// Added lines in the allow colour, removed lines in the block colour, so a reviewer sees what changes.
+    private func colored(_ diff: String) -> AttributedString {
+        var out = AttributedString()
+        for (i, line) in diff.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            var part = AttributedString((i == 0 ? "" : "\n") + line)
+            if line.hasPrefix("+") { part.foregroundColor = Brand.status(.allow).foreground }
+            if line.hasPrefix("-") { part.foregroundColor = Brand.status(.block).foreground }
+            out += part
+        }
+        return out
     }
 
     private var evidence: some View {

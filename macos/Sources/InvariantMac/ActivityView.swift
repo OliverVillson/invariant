@@ -246,7 +246,7 @@ private struct DecisionRow: View {
             VStack(alignment: .trailing, spacing: 5) {
                 Text(event.decision.title)
                     .font(.caption.weight(.medium))
-                Text(event.date, format: .dateTime.hour().minute())
+                Text("\(event.actor) · \(event.date.formatted(.dateTime.hour().minute()))")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
