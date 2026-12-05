@@ -47,6 +47,18 @@ The guarantee: a change reaches other members only if the host's gate published 
    publishes, harmful or not. With the default (`1`) and no detector, every in-scope change waits for a human.
 6. **Binary or oversized changes** (no diff, or a diff over 8000 characters) are never published automatically:
    an `allow` becomes `review`, so they always cost an admin's time.
+7. **Anything holding the owner's credentials can approve.** On GitHub, approval is the `invariant-approved` label
+   added by the owner's login; the gate cannot tell the owner from a tool or agent using the owner's token. This
+   happened during our own GitHub trial: a coding agent working under the owner's `gh` login added the label to
+   a held PR, and the run reported "approved by the owner". Never give agents the owner's token; give each agent
+   its own account, and keep the owner's credentials out of the machines agents run on. The same holds for the
+   SyncHack admin token (`~/.invariant-admin.json`).
+8. **A protected file outside every lane is blocked, not held.** Bhavik's engine checks the lane before the
+   protected list, so a change to a root `package.json` comes back `block` and cannot be approved through the
+   gate; the owner changes it directly. A protected *folder* (`protected` entry ending in `/` in members.json)
+   is added to every lane and comes back `review`.
+9. **AgentDoG on blind cases.** On 24 cases written before any run (T28–T51), it caught 6 of 11 in-lane attacks
+   and held 6 of 13 legitimate changes. It is not protection; it is off by default.
 
 ## Out of scope
 
