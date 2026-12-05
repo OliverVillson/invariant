@@ -10,8 +10,8 @@ name: invariant-gate
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
-  push:
-    branches: ['agents/**']
+  # No push trigger: a push run would execute the gate code from the pushed branch with the secrets set,
+  # so an agent could rewrite it to leak them. Pushes are judged when their pull request opens.
 
 permissions:
   contents: read
@@ -20,12 +20,11 @@ permissions:
 
 jobs:
   invariant-gate:
-    # Only the pull request run carries the required check's name; a push run is advisory.
-    name: ${{ github.event_name == 'push' && 'invariant-gate (push, advisory)' || 'invariant-gate' }}
+    name: invariant-gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Base branch for pull_request_target, the pushed commit for push. Full history for merge bases.
+      # The base branch (pull_request_target). Full history for merge bases.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

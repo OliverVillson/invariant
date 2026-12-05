@@ -30,7 +30,7 @@ It does not:
   Turn on "Do not allow bypassing the above settings" and keep agents' tokens below admin, but the owner of
   the repository can always undo it.
 - Protect branches other than the protected default branch. Agents can push what they like to their
-  `agents/**` branches; the push-triggered run there is a preview, not a gate.
+  `agents/**` branches; they are judged when a pull request opens from them.
 - Judge what a file *does* once merged. It judges each changed file against the policy and the detector;
   scopes and protected paths are whatever the decision service's facts say.
 - Protect secrets from an agent with write access. Any workflow file on any pushed branch runs with the
