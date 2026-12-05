@@ -4,7 +4,7 @@
 
 > Hackathon, Track 4 · INVARIANT × SyncHack · team of 3
 
-**Status:** the sync gate, human review, write stop and a macOS Security Center are implemented and tested against a **mock** decision service ([synchack/INVARIANT.md](synchack/INVARIANT.md)). Prolog and AgentDoG are not implemented yet; the rest of this README is the plan.
+**Status:** the sync gate, human review, write stop and a macOS Security Center are implemented and tested against a **mock** decision service ([synchack/INVARIANT.md](synchack/INVARIANT.md)). Also ready: path and identity bypass tests (T10/T11), a demo in one command (`synchack/scripts/demo.sh`), a contract checker for the decision service (`npm run invariant:check-service`) and an end-to-end bench of T01–T14 ([evaluation/](evaluation/README.md)); all their decisions come from the mock. Prolog and AgentDoG are not implemented yet; the rest of this README is the plan.
 
 > Your agents can propose any change. Only authorised ones reach your team.
 
@@ -114,6 +114,7 @@ We only claim protection of tested synchronisation operations that pass through 
 ```text
 synchack/                      SyncHack copy with the gate (how to run: synchack/INVARIANT.md)
 macos/                         Security Center app (macos/build-app.sh)
+evaluation/                    T01–T14 bench, MOCK results (evaluation/README.md)
 docs/order-of-operations.txt   plan, shared contract, test matrix
 docs/security-contract.md      what the host sends and enforces
 assets/                        logos and brand explorations
