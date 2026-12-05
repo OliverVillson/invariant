@@ -15,7 +15,7 @@ const info = (what: string) => console.log(`INFO    ${what}`)
 const check = (what: string, pass: boolean, why: string) => (pass ? ok(what) : ko(what, why))
 
 async function get(path: string) {
-  const r = await fetch(url + path, { signal: AbortSignal.timeout(5000) })
+  const r = await fetch(url + path, { headers: token ? { authorization: `Bearer ${token}` } : undefined, signal: AbortSignal.timeout(5000) })
   return { status: r.status, body: await r.json().catch(() => undefined) }
 }
 

@@ -34,7 +34,7 @@ async function ensureHost() {
     serveInstaller: false,
     tls,
     decide: decisionURL === undefined ? localReview : httpDecide(decisionURL, { token: process.env.INVARIANT_API_TOKEN }),
-    probe: decisionURL === undefined ? localReviewProbe : httpProbe(decisionURL),
+    probe: decisionURL === undefined ? localReviewProbe : httpProbe(decisionURL, { token: process.env.INVARIANT_API_TOKEN }),
     org: process.env.INVARIANT_ORG,
   })
   state.setMeta('native.host.port', String(server.port))

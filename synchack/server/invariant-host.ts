@@ -18,7 +18,7 @@ const s = await startServer({
   dataDir,
   decide: httpDecide(url, { timeoutMs: Number(process.env.INVARIANT_TIMEOUT_MS) || undefined, token: process.env.INVARIANT_API_TOKEN }),
   org: process.env.INVARIANT_ORG,
-  probe: httpProbe(url),
+  probe: httpProbe(url, { token: process.env.INVARIANT_API_TOKEN }),
   log: line => console.log(`${new Date().toISOString()} ${line}`),
 })
 console.log(`INVARIANT host on port ${s.port} (plain HTTP: synthetic data only), data in ${dataDir}, decisions from ${url}`)

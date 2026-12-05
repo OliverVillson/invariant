@@ -240,7 +240,7 @@ export async function check(o: CheckOptions): Promise<CheckResult> {
     return result('block', who.reason, null, files)
   }
   const member = who.member
-  const decide = o.decide ?? (httpDecide(o.decisionUrl ?? process.env.INVARIANT_DECISION_URL ?? DEFAULT_URL, { token: process.env.INVARIANT_API_TOKEN ?? '' }) as unknown as GitDecide) // same wire format, source 'git'
+  const decide = o.decide ?? (httpDecide(o.decisionUrl ?? process.env.INVARIANT_DECISION_URL ?? DEFAULT_URL, { token: process.env.INVARIANT_API_TOKEN ?? '', timeoutMs: Number(process.env.INVARIANT_TIMEOUT_MS) || undefined }) as unknown as GitDecide) // same wire format, source 'git'
   const workspace = repoName(repo)
   const org = process.env.INVARIANT_ORG ?? 'demo-org'
 

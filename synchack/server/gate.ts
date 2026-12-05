@@ -90,9 +90,10 @@ export function httpDecide(url: string, { timeoutMs = 15_000, token = '' } = {})
 }
 
 /** What the service says about itself; null where it does not answer. Display only. */
-export function httpProbe(url: string) {
+export function httpProbe(url: string, { token = '' } = {}) {
+  const headers = token ? { authorization: `Bearer ${token}` } : undefined
   const get = (path: string) =>
-    fetch(`${url.replace(/\/+$/, '')}${path}`, { signal: AbortSignal.timeout(1500), redirect: 'error' })
+    fetch(`${url.replace(/\/+$/, '')}${path}`, { headers, signal: AbortSignal.timeout(1500), redirect: 'error' })
       .then(r => (r.ok ? r.json() : null))
       .catch(() => null)
   return async () => {
