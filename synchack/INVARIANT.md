@@ -44,9 +44,9 @@ Clients point at the gated host with `SYNCHACK_SERVER=http://<host>:8788`, and u
 
 ## Security Center (macOS app)
 
-For a native workspace, open INVARIANT and choose **Créer un espace** or **Rejoindre un espace**.
+For a native workspace, open INVARIANT and choose **Create a workspace** or **Join a workspace**.
 The host's invitation identifies the TLS server. The owner can follow workspace requests under
-**Suivi de l’espace** and approve, reject or suspend writes under **Modifications**.
+**Workspace activity** and approve, reject or suspend writes under **Changes**.
 The App can ship with its Node runtime by setting `INVARIANT_NODE_DISTRIBUTION` to an official Node.js
 distribution root (containing `bin/node` and `LICENSE`) when running `macos/build-app.sh`.
 

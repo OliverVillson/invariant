@@ -99,7 +99,7 @@ Draft or in progress:
 cd synchack && npm install
 npm test
 scripts/demo.sh play            # gated host + mock decision service + 3 clients, checks what arrived
-cd ../macos && ./build-app.sh && open dist/INVARIANT.app   # Swift 6.2, Node 24+, interface in French
+cd ../macos && ./build-app.sh && open dist/INVARIANT.app   # Swift 6.2, Node 24+
 ```
 
 Real decision service (Prolog, optionally AgentDoG): [deploy/README.md](deploy/README.md),
