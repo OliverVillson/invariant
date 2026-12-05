@@ -100,9 +100,13 @@ Draft or in progress:
 
 1. Add `.invariant/members.json` to the default branch (owner, one lane per agent: branch prefix, GitHub login,
    folders; protected folders).
-2. Copy `.github/workflows/invariant-gate.yml` and `synchack/` into the repository, and make the `invariant-gate`
-   check required on the default branch. Public repositories also need an Actions policy that allows
-   `pull_request_target` for that workflow.
+2. Add a ~10-line caller workflow, `.github/workflows/invariant-gate.yml`, whose job is
+   `uses: derka1385/invariant/.github/workflows/gate.yml@<full sha>` (copy it from
+   [docs/git.md](docs/git.md#quick-start-two-files-one-required-check)); nothing else of INVARIANT's code goes
+   in the repository. Pin a full commit sha: it picks the gate code that judges your pull requests, and a
+   branch or tag can be moved under you. Make the `invariant-gate / invariant-gate` check required on the
+   default branch. Public repositories also need an Actions policy that allows `pull_request_target` for
+   that workflow.
 3. Give each agent its own GitHub account and branch prefix (`invariant-git worktree add <agent>` locally). Never
    give an agent the owner's token: whoever holds it can approve.
 
