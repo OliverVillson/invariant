@@ -1,0 +1,111 @@
+# CI: every test suite in the repository, one job each.
+# Plain pull_request (not pull_request_target): this runs the PR's own code, with no secrets and a read-only token.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # synchack runs on Macs (FSEvents, Bonjour): its end-to-end tests need macOS.
+  synchack:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: synchack
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: synchack/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Tests
+        run: npm test
+      - name: Git gate tests
+        run: node --test git/action/
+
+  # The decision API (policy/service.py) on Bhavik's Prolog engine.
+  policy:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: policy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Install SWI-Prolog
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends swi-prolog-nox && swipl --version
+      - name: Install the pinned service dependencies
+        run: python -m venv .venv && .venv/bin/pip install -r ../deploy/requirements-decision.txt
+      - run: .venv/bin/python test_bhavik.py
+      - run: .venv/bin/python test_decision.py
+      - run: .venv/bin/python test_auth.py
+
+  # Bhavik's engine: Prolog unit tests and the Python client driving a real swipl process.
+  invariant-policy:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: invariant-policy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - name: Install SWI-Prolog
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends swi-prolog-nox && swipl --version
+      - name: Prolog tests
+        run: swipl -g run_tests -t halt tests/test_policy.pl
+      - name: Python client tests
+        run: python -m unittest discover -s tests -v
+
+  # The Mac app. Swift tools 6.2: macos-26 ships Xcode 26 (Swift 6.2+).
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: macos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - run: swift build
+
+  # The site is generated: the committed HTML must be what build-site.mjs writes.
+  landing:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - run: node landing/build-site.mjs
+      - name: Generated HTML matches the commit
+        run: git diff --exit-code -- landing/
