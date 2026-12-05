@@ -1,4 +1,5 @@
 import AppKit
+import AVKit
 import SwiftUI
 
 @main
@@ -12,6 +13,9 @@ struct InvariantMacApp: App {
                 .tint(Brand.accent)
         }
         .defaultSize(width: 1240, height: 800)
+        .commands {
+            CommandGroup(after: .appInfo) { OpeningFilmCommand() }
+        }
 
         Window("Journal de sécurité", id: "activity") {
             ActivityView(host: host)
@@ -20,6 +24,57 @@ struct InvariantMacApp: App {
                 .task { await host.watch() }
         }
         .defaultSize(width: 1240, height: 760)
+
+        Window("Film d’ouverture", id: "opening-film") {
+            OpeningFilmView().frame(minWidth: 450, minHeight: 282)
+        }
+        .defaultSize(width: 720, height: 450)
+    }
+}
+
+private struct OpeningFilmCommand: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Voir le film d’ouverture") { openWindow(id: "opening-film") }
+    }
+}
+
+private struct OpeningFilmView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var player: AVPlayer?
+
+    var body: some View {
+        Group {
+            if reduceMotion, let url = asset("webp"), let poster = NSImage(contentsOf: url) {
+                Image(nsImage: poster).resizable().scaledToFit().accessibilityLabel("Film d’ouverture INVARIANT")
+            } else if let player {
+                VideoPlayer(player: player).accessibilityLabel("Film d’ouverture INVARIANT")
+            } else if asset("mp4") == nil {
+                ContentUnavailableView("Film d’ouverture indisponible", systemImage: "play.rectangle")
+                    .foregroundStyle(Brand.paper)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Brand.hero)
+        .task(id: reduceMotion) {
+            guard !reduceMotion, let url = asset("mp4") else {
+                player?.pause()
+                player = nil
+                return
+            }
+            let clip = AVPlayer(url: url)
+            player = clip
+            clip.play()
+        }
+        .onDisappear {
+            player?.pause()
+            player = nil
+        }
+    }
+
+    private func asset(_ extensionName: String) -> URL? {
+        Bundle.main.url(forResource: "invariant-macos", withExtension: extensionName, subdirectory: "Motion")
     }
 }
 

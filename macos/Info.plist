@@ -2,17 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleDevelopmentRegion</key><string>fr</string>
     <key>CFBundleExecutable</key><string>InvariantMac</string>
     <key>CFBundleIdentifier</key><string>local.invariant.macos</string>
     <key>CFBundleName</key><string>INVARIANT</string>
     <key>CFBundleDisplayName</key><string>INVARIANT</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.2.0</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
-    <!-- the host is plain HTTP on this Mac or the local network -->
+    <!-- The native adapter uses HTTP over loopback. SyncHack uses TLS between Macs. -->
     <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict>
 </plist>

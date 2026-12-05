@@ -6,7 +6,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import { randomBytes, randomInt } from 'node:crypto'
 import { closeSync, cpSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { HASH_RE, sha256, type Conflict, type Hash, type Head, type Op, type OpResult, type ServerMsg } from '../shared/protocol.ts'
+import { HASH_RE, sha256, type Conflict, type Hash, type Head, type Op, type OpResult, type ServerMsg, type WorkspaceRequest } from '../shared/protocol.ts'
 import { cleanPath } from '../shared/paths.ts'
 import { decode, isText, merge3 } from '../shared/merge.ts'
 
@@ -28,6 +28,12 @@ const SCHEMA = `
   create table if not exists conflicts (id text primary key, project text not null, path text not null, op text, status text not null, data text not null);
   create index if not exists conflicts_by_path on conflicts (project, path, status);
   create table if not exists blobs (project text not null, hash text not null, size integer not null, primary key (project, hash));
+  create table if not exists workspace_requests (
+    seq integer primary key, project text not null, id text not null,
+    member_id text not null, actor text not null, kind text not null, target text not null,
+    started_at integer not null, finished_at integer not null, status integer
+  );
+  create index if not exists workspace_requests_by_project on workspace_requests (project, seq desc);
 `
 
 /** What one change would write: `to` replaces `from` (version `version`) at `path`. */
@@ -49,6 +55,7 @@ export class Busy extends Error {}
 
 /** Invites stop working this long after they were made; members are unaffected. */
 export const INVITE_TTL = 48 * 60 * 60 * 1000
+export const WORKSPACE_REQUEST_LIMIT = 120
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789' // no 0/O or 1/I/L
 export const randomId = (bytes = 16) => randomBytes(bytes).toString('base64url')
@@ -205,6 +212,23 @@ export class Store {
     return this.all<{ device: string; name: string; deviceName: string }>(
       'select device, name, device_name as deviceName from members where project = ? order by joined', project,
     ).map(m => ({ ...m, owner: m.device === owner }))
+  }
+
+  recordWorkspaceRequest(project: string, request: WorkspaceRequest & { finishedAt: number }) {
+    const { id, memberID, actor, kind, target, startedAt, finishedAt, status } = request
+    this.tx(() => {
+      this.run(`insert into workspace_requests (project, id, member_id, actor, kind, target, started_at, finished_at, status)
+        values (?, ?, ?, ?, ?, ?, ?, ?, ?)`, project, id, memberID, actor, kind, target, startedAt, finishedAt, status)
+      this.run(`delete from workspace_requests where project = ? and seq <= (
+        select seq from workspace_requests where project = ? order by seq desc limit 1 offset ?
+      )`, project, project, WORKSPACE_REQUEST_LIMIT)
+    })
+  }
+
+  workspaceRequests(project: string) {
+    return this.all<WorkspaceRequest>(`select id, member_id as memberID, actor, kind, target,
+      started_at as startedAt, finished_at as finishedAt, status from workspace_requests
+      where project = ? order by seq desc limit ?`, project, WORKSPACE_REQUEST_LIMIT)
   }
 
   // ── files ───────────────────────────────────────────────────────────────

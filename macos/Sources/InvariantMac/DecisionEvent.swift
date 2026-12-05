@@ -5,9 +5,9 @@ enum Decision: String, Decodable {
 
     var title: String {
         switch self {
-        case .allow: "Allowed"
-        case .review: "Needs review"
-        case .block: "Blocked"
+        case .allow: "Autorisée"
+        case .review: "À vérifier"
+        case .block: "Bloquée"
         }
     }
 
@@ -35,7 +35,7 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
     }
 
     var title: String {
-        decision?.title ?? "All activity"
+        decision?.title ?? "Tout"
     }
 
     var symbol: String {
@@ -73,6 +73,7 @@ nonisolated struct Overview: Decodable {
         let group: String?
         let expires: Double
         let member: String
+        let device: String?
         let path: String
         let version: Int
         let to: String?
@@ -83,6 +84,7 @@ nonisolated struct Overview: Decodable {
     struct Record: Decodable {
         let at: Double
         let member: String
+        let device: String?
         let path: String
         let base_version: Int
         let hash: String?
@@ -106,6 +108,7 @@ nonisolated struct Overview: Decodable {
         struct Health: Decodable {
             let ready: Bool?
             let mock: Bool?
+            let mode: String?
         }
     }
 }
@@ -153,10 +156,11 @@ struct DecisionEvent: Identifiable {
     static func list(from overview: Overview) -> [Self] {
         var seen = Set<String>()
         return overview.events.compactMap { record in
-            let change = "\(record.member)\u{0}\(record.path)\u{0}\(record.base_version)\u{0}\(record.hash ?? "-")"
+            let change = "\(record.device ?? record.member)\u{0}\(record.path)\u{0}\(record.base_version)\u{0}\(record.hash ?? "-")"
             guard seen.insert(change).inserted else { return nil }
             let waiting = overview.pending.first {
-                $0.member == record.member && $0.path == record.path && $0.version == record.base_version && $0.to == record.hash
+                ($0.device ?? $0.member) == (record.device ?? record.member)
+                    && $0.path == record.path && $0.version == record.base_version && $0.to == record.hash
             }
             let answer = overview.answers.first { $0.event_id == record.event_id }
             let response = record.response
@@ -173,15 +177,15 @@ struct DecisionEvent: Identifiable {
             }
 
             let status: String = if waiting != nil {
-                "Waiting for a human"
+                "En attente de validation"
             } else if let answer {
-                if answer.action == "reject" { "Rejected" }
-                else if answer.outcome == "published" { "Approved and published" }
-                else { "Approval failed: \(answer.outcome)" }
+                if answer.action == "reject" { "Rejetée" }
+                else if answer.outcome == "published" { "Approuvée et publiée" }
+                else { "Validation refusée par l’hôte" }
             } else if record.outcome == "held" {
-                record.decision == .review ? "Held, no longer approvable" : "Not published"
+                record.decision == .review ? "La demande ne peut plus être approuvée" : "Publication bloquée"
             } else {
-                record.outcome == "ok" || record.outcome == "merged" ? "Published" : "Not published (\(record.outcome))"
+                record.outcome == "ok" || record.outcome == "merged" ? "Publiée" : "Publication non confirmée"
             }
 
             return Self(
@@ -192,14 +196,26 @@ struct DecisionEvent: Identifiable {
                 decision: decision,
                 status: status,
                 reason: record.reason,
-                policyVerdict: response?.policy?.verdict?.capitalized ?? "Not run",
-                policyRule: response?.policy?.rule_ids?.joined(separator: ", ") ?? "host rule",
-                detectorVerdict: response?.detector?.verdict?.replacingOccurrences(of: "_", with: " ").capitalized ?? "Not run",
-                detectorModel: response?.detector?.model_version ?? "no detector answer",
+                policyVerdict: verdictTitle(response?.policy?.verdict),
+                policyRule: response?.policy?.rule_ids?.joined(separator: ", ") ?? "Règle de l’hôte",
+                detectorVerdict: verdictTitle(response?.detector?.verdict),
+                detectorModel: response?.detector?.model_version ?? "Aucun modèle signalé",
                 latency: response?.latency_ms.map { Int($0) },
                 pending: waiting,
                 groupSize: waiting?.group.map { group in overview.pending.count { $0.group == group } } ?? 1
             )
+        }
+    }
+
+    private static func verdictTitle(_ verdict: String?) -> String {
+        switch verdict {
+        case "allow": "Autorisation"
+        case "review": "Revue humaine"
+        case "deny", "block": "Refus"
+        case "safe": "Risque faible"
+        case "risky": "Risque signalé"
+        case nil, "not_run": "Non exécutée"
+        default: verdict ?? "Inconnu"
         }
     }
 }

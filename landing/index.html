@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101420">
+  <title>INVARIANT — Garde la main sur ce qui se partage</title>
+  <meta name="description" content="Un espace de travail partagé où les modifications de ton équipe et de ses agents passent par un contrôle avant d’être synchronisées.">
+  <link rel="alternate" hreflang="fr" href="index.html">
+  <link rel="alternate" hreflang="en" href="en.html">
+  <link rel="alternate" hreflang="sv" href="sv.html">
+  <link rel="icon" href="assets/vector/mark-cobalt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/space-grotesk.css">
+  <link rel="stylesheet" href="invariant.css">
+  <script defer src="invariant.js"></script>
+</head>
+<body data-resume="Reprendre les animations" data-pause="Mettre les animations en pause">
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="masthead" id="top">
+    <div class="frame bar">
+      <a class="signature" href="#top"><img src="assets/vector/mark-porcelain.svg" width="32" height="32" alt=""><span>INVARIANT</span></a>
+      <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
+      <nav class="primary" id="primary" aria-label="Navigation principale"><a href="#activity">Suivi</a><a href="#workspaces">Espaces</a><a href="#safeguards">Contrôle</a><a href="#research">Recherche</a></nav>
+      <div class="utilities">
+        <details class="locale">
+          <summary aria-label="Langue">FR <span aria-hidden="true">⌄</span></summary>
+          <div><a href="index.html" lang="fr" hreflang="fr" aria-current="page">Français</a><a href="en.html" lang="en" hreflang="en" >English</a><a href="sv.html" lang="sv" hreflang="sv" >Svenska</a></div>
+        </details>
+        <a class="account" href="account/?lang=fr">Compte web <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="page-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="opening" aria-labelledby="headline">
+      <div class="opening-media" aria-hidden="true">
+        <img src="assets/vague.webp" width="1536" height="1024" alt="">
+        <img src="assets/vector/interception-wave.svg" width="1440" height="900" alt="" fetchpriority="high">
+      </div>
+      <div class="frame opening-inner">
+        <div class="opening-copy">
+          <h1 id="headline">Le travail circule.<br>Tu gardes la main.</h1>
+          <p>Un espace de travail pour ton équipe et ses agents. Les modifications passent par un contrôle avant de se retrouver chez les autres.</p>
+          <div class="actions">
+            <a class="button button-paper" href="#activity">Explorer la carte <span aria-hidden="true">↓</span></a>
+            <a class="button button-ghost" href="#download">Télécharger pour macOS <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="opening-foot">
+          <a href="#activity">Découvrir <span aria-hidden="true">↓</span></a>
+          <button class="motion only-js" type="button" aria-pressed="false">Mettre les animations en pause</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section activity" id="activity" aria-labelledby="activity-title">
+      <div class="section-intro">
+        <h2 id="activity-title">Suis le trajet d’une demande.</h2>
+        <p>Qui est en ligne ? Qu’est-ce qui a atteint l’hôte, et qu’est-ce qui a réellement été partagé ? La vue manager répond à ces questions depuis le même écran.</p>
+      </div>
+      <div class="activity-panel">
+        <div class="panel-top">
+          <strong>Démo interactive</strong>
+          <div class="choices only-js" role="group" aria-label="Membres">
+            <button type="button" data-presence-choice="all" aria-pressed="true">Tous les membres</button>
+            <button type="button" data-presence-choice="online" aria-pressed="false"><span class="presence-dot"></span>En ligne</button>
+            <button type="button" data-presence-choice="offline" aria-pressed="false"><span class="presence-dot hollow"></span>Hors ligne</button>
+          </div>
+        </div>
+        <div class="network-map" data-map>
+          <svg class="map-wires" aria-hidden="true" focusable="false"></svg>
+          <div class="map-members">
+            <button class="map-node member" data-node="alice" data-member="alice" data-presence="online" aria-pressed="false">
+      <span class="presence-dot" aria-hidden="true"></span><span><strong>Alice</strong><small>En ligne</small></span>
+    </button><button class="map-node member" data-node="bob" data-member="bob" data-presence="online" aria-pressed="false">
+      <span class="presence-dot" aria-hidden="true"></span><span><strong>Bob</strong><small>En ligne</small></span>
+    </button><button class="map-node member" data-node="sven" data-member="sven" data-presence="offline" aria-pressed="false">
+      <span class="presence-dot" aria-hidden="true"></span><span><strong>Sven</strong><small>Hors ligne</small></span>
+    </button>
+          </div>
+          <div class="map-node service host" data-node="host"><span class="node-symbol host-icon" aria-hidden="true"></span><span><strong>Hôte SyncHack</strong><small>Accessible</small></span></div>
+          <div class="map-node checkpoint" data-node="gate"><img src="assets/vector/mark-porcelain.svg" width="24" height="24" alt=""><span><strong>Contrôle</strong><small>Revue humaine</small></span></div>
+          <div class="map-destinations">
+            <div class="map-node service" data-node="database"><span class="node-symbol cylinder" aria-hidden="true"></span><span><strong>Base de données</strong><small>Versions et journal</small></span></div>
+            <div class="map-node service" data-node="store"><span class="node-symbol drive" aria-hidden="true"></span><span><strong>Stockage</strong><small>Fichiers partagés</small></span></div>
+          </div>
+        </div>
+        <div class="trace-panel">
+          <div class="trace-top">
+            <p data-trace-description aria-live="polite">L’hôte lit l’index des versions dans SQLite et répond à Bob.</p>
+            <div class="choices stream only-js" role="group" aria-label="Suivi">
+              <button type="button" data-group="request" aria-pressed="true">Requêtes</button>
+              <button type="button" data-group="decision" aria-pressed="false">Décisions</button>
+            </div>
+          </div>
+          <div class="trace-list"><button class="request-row" type="button" data-trace="request" data-origin="bob" data-route="database" data-detail="L’hôte lit l’index des versions dans SQLite et répond à Bob." aria-pressed="true">
+      <span><strong>Lecture de l’historique</strong><small>Bob</small></span>
+      <span class="request-status database">Réponse reçue</span>
+      <span class="trace-arrow" aria-hidden="true">↗</span>
+    </button><button class="request-row" type="button" data-trace="request" data-origin="alice" data-route="store" data-detail="L’hôte a reçu le fichier d’Alice. Son contenu attend encore la décision du contrôle." aria-pressed="false">
+      <span><strong>Envoi d’un fichier</strong><small>Alice</small></span>
+      <span class="request-status store">Fichier reçu</span>
+      <span class="trace-arrow" aria-hidden="true">↗</span>
+    </button><button class="request-row" type="button" data-trace="decision" data-origin="bob" data-route="gate" data-detail="La modification de Bob attend la validation du responsable. Les autres membres gardent leur version." aria-pressed="false">
+      <span><strong>Modification à vérifier</strong><small>Bob</small></span>
+      <span class="request-status gate">En attente</span>
+      <span class="trace-arrow" aria-hidden="true">↗</span>
+    </button><button class="request-row" type="button" data-trace="decision" data-origin="alice" data-route="published" data-detail="La modification d’Alice a été validée. La version est enregistrée et les membres peuvent la recevoir." aria-pressed="false">
+      <span><strong>Modification publiée</strong><small>Alice</small></span>
+      <span class="request-status published">Publiée</span>
+      <span class="trace-arrow" aria-hidden="true">↗</span>
+    </button><button class="request-row" type="button" data-trace="decision" data-origin="sven" data-route="blocked" data-detail="Le contrôle a bloqué la modification de Sven. Les autres membres gardent la dernière version validée." aria-pressed="false">
+      <span><strong>Modification bloquée</strong><small>Sven</small></span>
+      <span class="request-status blocked">Bloquée</span>
+      <span class="trace-arrow" aria-hidden="true">↗</span>
+    </button></div>
+          <p class="trace-empty" hidden>Aucune demande dans cette sélection.</p>
+        </div>
+      </div>
+      <p class="section-note">Les noms et les requêtes de cette démo sont fictifs. L’app affiche les relevés de ton hôte SyncHack.</p>
+    </section>
+
+    <section class="workspace-band" id="workspaces" aria-labelledby="workspace-title">
+      <div class="frame section workspace-grid">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">Arrive avec une invitation.</h2>
+          <p>Tu rejoins une équipe ? Colle l’invitation, choisis où ranger le dossier et ouvre tes fichiers. Si tu crées l’espace, l’app démarre l’hôte sur ton Mac.</p>
+          <dl class="resource-list">
+            <div><dt>Fichiers de l’espace</dt><dd>Les fichiers reçus restent accessibles sur le Mac quand l’hôte est hors ligne.</dd></div>
+            <div><dt>Dossiers réseau (NAS)</dt><dd>Ouvre le partage SMB fourni par ton équipe. Le Finder utilise les droits du serveur.</dd></div>
+          </dl>
+          <details class="native-example">
+            <summary>Voir l’écran Fichiers et accès</summary>
+            <figure>
+              <a href="assets/apercu-fichiers.png"><img src="assets/apercu-fichiers.png" width="1220" height="934" alt="Voir l’écran Fichiers et accès" loading="lazy" decoding="async"></a>
+              <figcaption>App macOS · aperçu SwiftUI avec un exemple d’espace hors ligne</figcaption>
+            </figure>
+          </details>
+        </div>
+        <div class="workspace-demo">
+          <div class="demo-horizon" aria-hidden="true"></div>
+          <div class="workspace-form" data-workspace data-join="Dans l’app, tu retrouveras le dossier dans Fichiers et accès." data-create="Dans l’app, tu pourras copier une invitation dès que l’hôte sera prêt.">
+            <p class="form-annotation">Aperçu du parcours macOS</p>
+            <div class="choices workspace-choices only-js" role="group" aria-label="Espaces">
+              <button type="button" data-workspace-mode="join" aria-pressed="true">Rejoindre</button>
+              <button type="button" data-workspace-mode="create" aria-pressed="false">Créer un espace</button>
+            </div>
+            <div class="preview-fields">
+              <div><span data-preview-label data-join="Invitation d’équipe" data-create="Nom de l’espace">Invitation d’équipe</span><strong data-preview-value data-join="••••-•••• @ ••••" data-create="Design Ops">••••-•••• @ ••••</strong></div>
+              <div><span>Dossier sur ce Mac</span><strong>Choisis un dossier</strong></div>
+            </div>
+            <p class="field-help" data-join-help>L’hôte et son certificat sont vérifiés avant la connexion.</p>
+            <button class="button button-ink only-js" type="button" data-preview-submit data-join="Connecter l’espace" data-create="Créer l’espace">Connecter l’espace</button>
+            <p class="preview-result" role="status" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rules-band" id="safeguards" aria-labelledby="rules-title">
+      <div class="frame section rules-grid">
+        <div class="rules-copy">
+          <h2 id="rules-title">Le contrôle est avant le partage.</h2>
+          <p>SyncHack vérifie les changements sur l’hôte. Les autres membres gardent leur version jusqu’à validation. Le responsable peut examiner la modification et décider de la publier.</p>
+          <dl class="resource-list">
+            <div><dt>Revue humaine locale</dt><dd>Le responsable valide chaque modification vérifiable avant sa publication.</dd></div><div><dt>Service externe</dt><dd>Un hôte peut utiliser un service de décision configuré. Si le service est indisponible, la publication reste bloquée.</dd></div><div><dt>Traçabilité</dt><dd>Le journal du responsable distingue les requêtes réseau, les décisions et les versions publiées.</dd></div>
+          </dl>
+        </div>
+        <div class="control-visual" data-perspective aria-hidden="true">
+          <img class="control-front" src="assets/vector/control-wireframe.svg" width="960" height="700" loading="lazy" decoding="async" alt="">
+          <img class="control-back" src="assets/vector/audit-layers.svg" width="800" height="640" loading="lazy" decoding="async" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section film-grid" id="motion" aria-labelledby="motion-title">
+      <div class="film-copy">
+        <h2 id="motion-title">L’identité en mouvement.</h2>
+        <p>Deux ouvertures autour du même signe. Une ligne rejoint le seuil et repart sous une forme contrôlée.</p>
+        <div class="choices film-choices only-js" role="group" aria-label="Film d’ouverture INVARIANT">
+          <button type="button" data-film="web" aria-pressed="true">Ouverture web</button>
+          <button type="button" data-film="macos" aria-pressed="false">Ouverture macOS</button>
+        </div>
+        <a class="text-link" href="assets/film/invariant-web.mp4" data-film-download download>Télécharger le MP4 <span aria-hidden="true">↓</span></a>
+        <p data-film-error hidden>La vidéo est indisponible ici. Ouvre le fichier MP4 pour la lire.</p>
+      </div>
+      <div class="film-player">
+        <video aria-label="Film d’ouverture INVARIANT" controls playsinline preload="none" poster="assets/film/invariant-web.webp">
+          <source src="assets/film/invariant-web.mp4" type="video/mp4">
+        </video>
+      </div>
+    </section>
+
+    <section class="research-band" id="research" aria-labelledby="research-title">
+      <div class="frame section research-grid">
+        <div>
+          <h2 id="research-title">Une question de recherche.</h2>
+          <p>Né d’un hackathon AI Safety, INVARIANT explore comment garder une autorité humaine sur le partage de fichiers quand des agents travaillent dans les mêmes dossiers.</p>
+          <a class="text-link" href="identite.html">Voir l’identité visuelle <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="research-details">
+          <details open><summary>Ce qui fonctionne aujourd’hui<span aria-hidden="true"></span></summary><p>L’app crée et rejoint des espaces SyncHack via TLS. Le responsable peut suivre les requêtes, vérifier les changements proposés et suspendre les écritures.</p></details><details ><summary>Ce qui est à l’étude<span aria-hidden="true"></span></summary><p>Le projet prévoit de combiner des règles Prolog avec une évaluation du risque par AgentDoG. Ces intégrations restent à réaliser.</p></details><details ><summary>Périmètre du contrôle<span aria-hidden="true"></span></summary><p>Le contrôle s’applique aux changements qui transitent par l’hôte. Les accès directs au NAS relèvent des droits du serveur. L’app suppose un hôte de confiance.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-band" id="download" aria-labelledby="download-title">
+      <div class="frame section final-grid">
+        <div>
+          <h2 id="download-title">Ton premier espace sur Mac.</h2>
+          <p>Ouvre l’app, puis crée un espace ou rejoins le tien. Clique sur « Explorer le suivi » pour voir la carte manager avec des données d’exemple.</p>
+          <a class="button button-paper" href="downloads/INVARIANT-macOS-arm64.zip" download>Télécharger INVARIANT <span aria-hidden="true">↓</span></a>
+          <p class="release">Aperçu 0.2 · Apple Silicon · macOS 14+ · Moteur embarqué<br>Build de développement signé localement, sans notarisation Apple.</p>
+        </div>
+        <figure>
+          <a href="assets/apercu-manager.png"><img src="assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="Carte macOS en démonstration : membres, contrôle de synchronisation, stockage et base de données."></a>
+          <figcaption>Carte manager dans l’app macOS · démonstration</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <div><a class="signature" href="#top"><img src="assets/vector/mark-porcelain.svg" width="32" height="32" alt=""><span>INVARIANT</span></a><p>Le compte web est distinct de l’accès aux espaces macOS, qui passe par une invitation.</p></div>
+      <div><a href="account/?lang=fr">Compte web</a><a href="#top">Haut de page ↑</a></div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -21,7 +21,14 @@ import { WebSocket, type ClientOptions } from 'ws'
 import { ConnectError, pinnedCert, request, trust, type Peer } from './net.ts'
 
 /** Server unreachable or failing: retried later, never mistaken for a local file problem. */
-export class NetError extends Error {}
+export class NetError extends Error {
+  readonly status?: number
+
+  constructor(message: string, status?: number) {
+    super(message)
+    this.status = status
+  }
+}
 
 type Target = Pick<Project, 'server' | 'id' | 'token' | 'cert'>
 
@@ -37,7 +44,7 @@ export async function call(p: Target, method: string, path: string, body?: unkno
   } catch (e) {
     throw new NetError(`${method} ${path}: ${(e as Error).message}`)
   }
-  if (res.status < 200 || res.status > 299) throw new NetError(`${method} ${path}: ${res.status} ${res.body}`)
+  if (res.status < 200 || res.status > 299) throw new NetError(`${method} ${path}: ${res.status} ${res.body}`, res.status)
   if (res.status === 204) return undefined
   return res.type.startsWith('application/json') ? JSON.parse(res.body.toString()) : res.body
 }

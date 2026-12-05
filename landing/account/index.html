@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="Créer ou retrouver ton compte web INVARIANT.">
+  <title>Compte · INVARIANT</title>
+  <link rel="icon" href="../assets/vector/mark-cobalt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/space-grotesk.css">
+  <link rel="stylesheet" href="account.css">
+  <script defer src="account.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" data-home href="../" aria-label="INVARIANT, accueil">
+      <img src="../assets/vector/mark-cobalt.svg" alt="" width="25" height="25">
+      INVARIANT
+    </a>
+    <nav class="languages" aria-label="Langue" data-languages>
+      <a href="?lang=fr" hreflang="fr" lang="fr" aria-label="Français" aria-current="page">FR</a>
+      <a href="?lang=en" hreflang="en" lang="en" aria-label="English">EN</a>
+      <a href="?lang=sv" hreflang="sv" lang="sv" aria-label="Svenska">SV</a>
+    </nav>
+  </header>
+  <main class="shell" id="main">
+    <section class="account-panel" aria-labelledby="screen-title">
+      <div class="panel-inner">
+        <p class="section-label" data-text="accountLabel">Compte web</p>
+        <h1 id="screen-title" data-text="loginTitle" tabindex="-1">Se connecter</h1>
+        <p class="intro" data-text="loginText" id="screen-description">Utilise le compte créé sur ce site.</p>
+        <noscript><p class="note">Active JavaScript pour accéder au compte web. / Enable JavaScript to access your web account. / Aktivera JavaScript för att komma åt ditt webbkonto.</p></noscript>
+        <p class="note connection" id="connection" role="status" data-text="checking">Vérification de la connexion…</p>
+        <button class="retry text-button" id="retry" type="button" data-text="retry" hidden>Réessayer</button>
+        <form id="auth" method="post" hidden>
+          <label id="name-field" hidden>
+            <span data-text="name">Nom affiché</span>
+            <input id="name" name="name" type="text" autocomplete="name" maxlength="80">
+          </label>
+          <label>
+            <span data-text="email">Adresse e-mail</span>
+            <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
+          </label>
+          <div class="password-field">
+            <label for="password" data-text="password">Mot de passe</label>
+            <div class="password-input">
+              <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+              <button id="password-toggle" class="text-button" type="button" data-text="show" aria-controls="password">Afficher</button>
+            </div>
+            <p class="hint" id="password-guide" data-text="passwordHint" hidden>Entre 15 et 128 caractères. Tu peux utiliser une phrase.</p>
+          </div>
+          <button id="submit" type="submit" class="button"><span data-text="loginAction">Se connecter</span><span aria-hidden="true">→</span></button>
+          <p class="switch" id="registration-switch">
+            <span data-text="switchPrompt">Nouveau sur INVARIANT ?</span>
+            <button type="button" id="switch-mode" class="text-button" data-text="registerAction">Créer un compte</button>
+          </p>
+        </form>
+        <div class="profile" id="profile" hidden>
+          <div class="profile-record">
+            <p id="profile-name"></p>
+            <p id="profile-email"></p>
+          </div>
+          <button id="logout" class="button" type="button"><span data-text="logout">Se déconnecter</span><span aria-hidden="true">↗</span></button>
+        </div>
+        <p class="form-status" id="form-status" role="status" aria-live="polite" hidden></p>
+      </div>
+    </section>
+    <section class="identity" aria-labelledby="workspace-title">
+      <img class="identity-art" src="threshold.svg" width="790" height="780" alt="">
+      <div class="identity-copy">
+        <h2 id="workspace-title" data-text="workspaceTitle">Tes espaces sont dans l’app.</h2>
+        <p data-text="workspaceText">Rejoins une équipe avec son invitation ou crée ton propre espace depuis INVARIANT pour macOS.</p>
+        <a class="app-link" data-download href="../#download"><span data-text="workspaceLink">Découvrir l’app macOS</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+  <footer class="foot"><a data-home href="../"><span aria-hidden="true">←</span> <span data-text="back">Revenir à l’accueil</span></a></footer>
+</body>
+</html>

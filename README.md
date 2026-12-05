@@ -4,7 +4,7 @@
 
 > Hackathon, Track 4 · INVARIANT × SyncHack · team of 3
 
-**Status:** the sync gate, human review, write stop and a macOS Security Center are implemented and tested against a **mock** decision service ([synchack/INVARIANT.md](synchack/INVARIANT.md)). Prolog and AgentDoG are not implemented yet; the rest of this README is the plan.
+**Status:** the macOS app creates and joins TLS workspaces, exposes owner-only activity tracking and supports human review. Native hosts without an external decision service use a local policy that requires owner approval for inspectable changes. The hybrid gate has been tested with a **mock** decision service ([synchack/INVARIANT.md](synchack/INVARIANT.md)). Prolog and AgentDoG are planned.
 
 > Your agents can propose any change. Only authorised ones reach your team.
 

@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { HASH_RE, MAX_FILE, lanAddresses, type Member, type ServerMsg } from '../shared/protocol.ts'
-import { Store, type Device } from './store.ts'
+import { HASH_RE, MAX_FILE, lanAddresses, type Member, type ServerMsg, type WorkspaceRequest, type WorkspaceRequestKind, type WorkspaceTracking } from '../shared/protocol.ts'
+import { Store, WORKSPACE_REQUEST_LIMIT, randomId, type Device } from './store.ts'
 import { Gate, type Decide } from './gate.ts'
 
 class HttpError extends Error {
@@ -86,6 +86,17 @@ const MAX_UPLOADS_PER_DEVICE = 8 // so one member can't hold every slot (clients
 const MAX_SOCKETS_PER_DEVICE = 3 // a reconnect after a network change may leave old ones half-open
 const MAX_JSON = 2 * 1024 * 1024 // 1000 ops is about 300 KB
 
+/** Fixed labels, independent of user-supplied paths and parameters. Manager polling stays out of the feed. */
+function workspaceRequestKind(method: string | undefined, route: string): WorkspaceRequestKind | undefined {
+  if (method === 'POST' && route === '/ops') return 'changes'
+  if (method === 'GET' && route === '/heads') return 'inventory'
+  if (method === 'GET' && route === '/history') return 'history'
+  if (/^\/blobs\/[0-9a-f]{64}$/.test(route)) {
+    if (method === 'PUT') return 'upload'
+    if (method === 'GET') return 'download'
+  }
+}
+
 export async function startServer({ port = 8787, host, serveInstaller = true, dataDir = 'data', localCreateOnly = false, rateLimit = { max: 20, windowMs: 10 * 60_000 }, quota, log = () => {}, tls, inbox, offers, memberLimits = { ops: 50_000, connects: 60, windowMs: 10 * 60_000 }, decide, org, approvalTtl, probe }: ServerOptions = {}): Promise<Server> {
   const pin = tls && createHash('sha256').update(new X509Certificate(tls.cert).publicKey.export({ type: 'spki', format: 'der' })).digest('base64')
   const store = new Store(dataDir, { quota })
@@ -98,7 +109,31 @@ export async function startServer({ port = 8787, host, serveInstaller = true, da
   const connectLimit = new RateLimit(memberLimits.connects, memberLimits.windowMs)
   const deviceKey = (d: Device) => `${d.project}\n${d.device}`
   const rooms = new Map<string, Map<WebSocket, { me: Device; alive: boolean }>>()
+  const activeRequests = new Map<string, Set<WorkspaceRequest>>()
   let closing = false
+
+  function watchWorkspaceRequest(me: Device, kind: WorkspaceRequestKind, startedAt: number, res: ServerResponse) {
+    const target = kind === 'changes' ? 'gate' : kind === 'upload' || kind === 'download' ? 'storage' : 'database'
+    const activity: WorkspaceRequest = {
+      id: randomId(), memberID: me.device, actor: me.name, kind, target, startedAt, finishedAt: null, status: null,
+    }
+    const current = activeRequests.get(me.project) ?? new Set()
+    activeRequests.set(me.project, current)
+    current.add(activity)
+    const oldest = current.values().next().value
+    if (current.size > WORKSPACE_REQUEST_LIMIT && oldest) current.delete(oldest)
+    res.once('close', () => {
+      if (current.delete(activity) && !current.size) activeRequests.delete(me.project)
+      if (closing) return
+      try {
+        store.recordWorkspaceRequest(me.project, {
+          ...activity,
+          finishedAt: Math.max(Date.now(), startedAt),
+          status: res.writableFinished ? res.statusCode : null,
+        })
+      } catch { /* The manager's activity history must not affect syncing. */ }
+    })
+  }
 
   const send = (project: string, msg: ServerMsg) => {
     const s = JSON.stringify(msg)
@@ -121,7 +156,7 @@ export async function startServer({ port = 8787, host, serveInstaller = true, da
         log(`${req.method} ${routeName(req.url)} ${res.statusCode} ${Date.now() - start}ms ${ip}${me ? ` ${me.project} ${me.name} (${me.deviceName})` : ''}`)
       } catch {} // logging never takes the server down
     })
-    route(req, res).catch(e => {
+    route(req, res, start).catch(e => {
       const status = e.status ?? (e instanceof SyntaxError ? 400 : 500)
       // Unexpected errors are logged in full and never shown to callers.
       if (status >= 500 && !e.status) log(`error in ${req.method} ${routeName(req.url)}: ${e.stack ?? e}`)
@@ -131,7 +166,7 @@ export async function startServer({ port = 8787, host, serveInstaller = true, da
   }
   const http = tls ? createTlsServer({ key: tls.key, cert: tls.cert }, handle) : createServer(handle)
 
-  async function route(req: IncomingMessage, res: ServerResponse) {
+  async function route(req: IncomingMessage, res: ServerResponse, startedAt: number) {
     const url = new URL(req.url ?? '/', 'http://x')
     const key = `${req.method} ${url.pathname}`
     if (key === 'GET /health') return reply(res, 200, gate ? { ok: true, invariant: true } : { ok: true })
@@ -189,6 +224,22 @@ export async function startServer({ port = 8787, host, serveInstaller = true, da
     const me = store.auth(project, bearer(req))
     if (!me) throw new HttpError(401, 'not a member of this project')
     caller.set(req, me)
+
+    if (gate) {
+      const kind = workspaceRequestKind(req.method, rest)
+      if (kind) watchWorkspaceRequest(me, kind, startedAt, res)
+      if (rest === '/activity' && req.method === 'GET') {
+        if (store.owner(project) !== me.device) throw new HttpError(403, 'only the project owner can view workspace activity')
+        res.setHeader('cache-control', 'no-store')
+        const snapshot: WorkspaceTracking = {
+          requests: [...activeRequests.get(project) ?? [], ...store.workspaceRequests(project)]
+            .sort((a, b) => b.startedAt - a.startedAt),
+          storage: { usedBytes: store.used(project), quotaBytes: store.quota },
+          retained: WORKSPACE_REQUEST_LIMIT,
+        }
+        return reply(res, 200, snapshot)
+      }
+    }
 
     if (rest === '/ops' && req.method === 'POST') {
       const { ops } = await json(req)

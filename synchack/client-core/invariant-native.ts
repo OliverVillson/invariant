@@ -5,11 +5,12 @@ import { createServer, type IncomingMessage } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
-import { call, refuseRoot } from './engine.ts'
+import { call, NetError, refuseRoot } from './engine.ts'
 import { Hub, listFiles, parseInvite, refreshInvite } from './hub.ts'
 import { hostIdentity, pinnedCert, request } from './net.ts'
 import { LocalState, type Project } from './state.ts'
 import { httpDecide, httpProbe } from '../server/gate.ts'
+import { localReview, localReviewProbe } from '../server/invariant-local-policy.ts'
 import { startServer } from '../server/server.ts'
 import { cleanPath, within } from '../shared/paths.ts'
 
@@ -19,7 +20,7 @@ if (!ready || !secret || !/^[a-f0-9]{64}$/.test(secret)) throw new Error('Native
 
 const state = new LocalState(process.env.INVARIANT_NATIVE_HOME ?? join(homedir(), 'Library', 'Application Support', 'INVARIANT', 'SyncHack'))
 const hub = new Hub(state, { server: 'https://127.0.0.1', discover: false })
-const decisionURL = process.env.INVARIANT_DECISION_URL ?? 'http://127.0.0.1:8102'
+const decisionURL = process.env.INVARIANT_DECISION_URL
 
 async function ensureHost() {
   if (hub.hosting) return
@@ -32,8 +33,8 @@ async function ensureHost() {
     localCreateOnly: true,
     serveInstaller: false,
     tls,
-    decide: httpDecide(decisionURL, { token: process.env.INVARIANT_API_TOKEN }),
-    probe: httpProbe(decisionURL),
+    decide: decisionURL === undefined ? localReview : httpDecide(decisionURL, { token: process.env.INVARIANT_API_TOKEN }),
+    probe: decisionURL === undefined ? localReviewProbe : httpProbe(decisionURL),
     org: process.env.INVARIANT_ORG,
   })
   state.setMeta('native.host.port', String(server.port))
@@ -110,16 +111,23 @@ function event(row: AuditRow, status?: { action: string; outcome: string }) {
 }
 
 async function details(p: Project) {
-  const [roster, security] = await Promise.all([
-    call(p, 'GET', '/members').catch(() => null),
-    call(p, 'GET', '/security').catch(() => null),
+  const [rosterReply, securityReply] = await Promise.allSettled([
+    call(p, 'GET', '/members'),
+    call(p, 'GET', '/security'),
   ])
+  const roster = rosterReply.status === 'fulfilled' ? rosterReply.value : null
+  const security = securityReply.status === 'fulfilled' ? securityReply.value : null
+  const unreachable = [rosterReply, securityReply].every(reply =>
+    reply.status === 'rejected' && reply.reason instanceof NetError && reply.reason.status === undefined)
+  const tracking = security?.admin === true ? await call(p, 'GET', '/activity').catch(() => null) : null
   const answers = (security?.answers ?? []) as { event_id: string; action: string; outcome: string }[]
   return {
     online: roster !== null,
+    unreachable,
     manager: security?.admin === true,
     monitoringAvailable: security !== null,
     mock: security?.service?.health?.mock === true,
+    reviewOnly: security?.service?.health?.mode === 'human_review',
     gate: security === null ? 'unavailable' : security.stopped ? 'stopped'
       : security.service?.health?.ready === true ? 'ready'
       : security.service?.health ? 'check' : 'unavailable',
@@ -131,6 +139,7 @@ async function details(p: Project) {
     ),
     events: ((security?.events ?? []) as AuditRow[]).slice(0, 100).map(row =>
       event(row, answers.find(answer => answer.event_id === row.event_id))),
+    tracking,
   }
 }
 
@@ -156,6 +165,16 @@ async function action(method: string, obj: Record<string, unknown>) {
   switch (method) {
     case 'projects': return { projects: projects() }
     case 'details': return details(workspace(obj))
+    case 'workspaceSecurity': return call(workspace(obj), 'GET', '/security')
+    case 'workspaceApprove':
+    case 'workspaceReject': {
+      const path = method === 'workspaceApprove' ? '/security/approve' : '/security/reject'
+      return call(workspace(obj), 'POST', path, { event: field(obj, 'event', 128) })
+    }
+    case 'workspaceSuspend': {
+      if (obj.on !== 'true' && obj.on !== 'false') throw new Error('Choose whether to pause or restore syncing.')
+      return call(workspace(obj), 'POST', '/security/suspend', { device: field(obj, 'device', 200), on: obj.on === 'true' })
+    }
     case 'files': {
       const relative = typeof obj.path === 'string' && obj.path ? cleanPath(obj.path) : ''
       return { files: folder(workspace(obj), relative) }

@@ -62,6 +62,51 @@ struct SyncEvent: Decodable, Identifiable {
     }
 }
 
+enum WorkspaceRequestKind: String, Decodable {
+    case changes, upload, download, inventory, history
+
+    var title: String {
+        switch self {
+        case .changes: "Vérification d’une modification"
+        case .upload: "Envoi de contenu"
+        case .download: "Téléchargement de contenu"
+        case .inventory: "Lecture de l’index"
+        case .history: "Lecture de l’historique"
+        }
+    }
+}
+
+enum WorkspaceRequestTarget: String, Decodable {
+    case gate, database, storage
+}
+
+struct WorkspaceRequest: Decodable, Identifiable {
+    let id: String
+    let memberID: String
+    let actor: String
+    let kind: WorkspaceRequestKind
+    let target: WorkspaceRequestTarget
+    let startedAt: Double
+    let finishedAt: Double?
+    let status: Int?
+
+    var date: Date { Date(timeIntervalSince1970: startedAt / 1000) }
+    var inProgress: Bool { finishedAt == nil }
+    var duration: Int? { finishedAt.map { Int(max(0, $0 - startedAt)) } }
+    var title: String { kind.title }
+}
+
+struct WorkspaceStorage: Decodable {
+    let usedBytes: Int64
+    let quotaBytes: Int64
+}
+
+struct WorkspaceTracking: Decodable {
+    let requests: [WorkspaceRequest]
+    let storage: WorkspaceStorage
+    let retained: Int
+}
+
 struct WorkspaceDetails: Decodable {
     let online: Bool
     let manager: Bool
@@ -70,6 +115,9 @@ struct WorkspaceDetails: Decodable {
     let gate: String
     let members: [WorkspaceMember]
     let events: [SyncEvent]
+    var tracking: WorkspaceTracking?
+    var reviewOnly: Bool?
+    var unreachable: Bool?
 
     var gateTitle: String {
         switch gate {
@@ -187,13 +235,14 @@ final class NativeEngine {
     private func nodeExecutable() -> URL? {
         let fileManager = FileManager.default
         let env = ProcessInfo.processInfo.environment
+        let bundled = Bundle.main.url(forAuxiliaryExecutable: "node")?.path
         let path = (env["PATH"] ?? "").split(separator: ":").map { String($0) + "/node" }
         let nvm = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".nvm/versions/node")
         let versions = (try? fileManager.contentsOfDirectory(at: nvm, includingPropertiesForKeys: nil)) ?? []
         func major(_ url: URL) -> Int { Int(url.lastPathComponent.dropFirst().prefix(while: \.isNumber)) ?? 0 }
         let local = versions.filter { major($0) >= 24 }.sorted { major($0) > major($1) }
             .map { $0.appendingPathComponent("bin/node").path }
-        let candidates = [env["INVARIANT_NODE"]].compactMap { $0 }
+        let candidates = [env["INVARIANT_NODE"], bundled].compactMap { $0 }
             + local + ["/opt/homebrew/bin/node", "/usr/local/bin/node"] + path
         return candidates.first(where: { $0.hasPrefix("/") && fileManager.isExecutableFile(atPath: $0) })
             .map { URL(fileURLWithPath: $0) }
@@ -205,6 +254,7 @@ final class WorkspaceModel {
     private let engine = NativeEngine()
     private(set) var spaces: [Workspace] = []
     private(set) var details: WorkspaceDetails?
+    private(set) var lastLiveSnapshot: Date?
     private(set) var files: [WorkspaceFile] = []
     private(set) var folder = ""
     private(set) var demo = false
@@ -217,6 +267,7 @@ final class WorkspaceModel {
     private struct Files: Decodable { let files: [WorkspaceFile] }
     private struct Joined: Decodable { let id: String }
     private struct Invite: Decodable { let invitation: String }
+    private struct SecurityActionResult: Decodable { let ok: Bool }
 
     func refresh() async {
         refreshGeneration += 1
@@ -234,7 +285,22 @@ final class WorkspaceModel {
                 selected = updated
                 let result: WorkspaceDetails = try await engine.request("details", ["id": active.id])
                 guard selected?.id == active.id, generation == refreshGeneration else { return }
-                details = result
+                if result.unreachable == true, let previous = details, previous.manager, lastLiveSnapshot != nil {
+                    details = WorkspaceDetails(
+                        online: false, manager: true, monitoringAvailable: false, mock: previous.mock, gate: "unavailable",
+                        members: previous.members.map {
+                            WorkspaceMember(id: $0.id, name: $0.name, presence: .unknown, owner: $0.owner, you: $0.you)
+                        },
+                        events: previous.events,
+                        tracking: previous.tracking.map {
+                            WorkspaceTracking(requests: $0.requests.filter { !$0.inProgress }, storage: $0.storage, retained: $0.retained)
+                        },
+                        reviewOnly: previous.reviewOnly
+                    )
+                } else {
+                    details = result
+                    lastLiveSnapshot = result.online && result.manager ? Date() : nil
+                }
             }
             error = nil
         } catch is CancellationError {
@@ -249,6 +315,7 @@ final class WorkspaceModel {
         demo = false
         selected = space
         details = nil
+        lastLiveSnapshot = nil
         files = []
         folder = ""
         async let snapshot: Void = refresh()
@@ -262,6 +329,7 @@ final class WorkspaceModel {
         demo = false
         selected = nil
         details = nil
+        lastLiveSnapshot = nil
         files = []
         folder = ""
         error = nil
@@ -319,6 +387,26 @@ final class WorkspaceModel {
         let result: Invite = try await engine.request("invite", ["id": selected.id])
         return result.invitation
     }
+
+    func securityOverview(for id: String) async throws -> Overview {
+        guard selected?.id == id, !demo else { throw BridgeError("Cet espace n’est plus ouvert.") }
+        return try await engine.request("workspaceSecurity", ["id": id])
+    }
+
+    func securityAction(_ action: String, fields: [String: String], for id: String) async throws {
+        guard selected?.id == id, !demo else { throw BridgeError("Cet espace n’est plus ouvert.") }
+        let route: String
+        switch action {
+        case "approve": route = "workspaceApprove"
+        case "reject": route = "workspaceReject"
+        case "suspend": route = "workspaceSuspend"
+        default: throw BridgeError("Action de sécurité inconnue.")
+        }
+        var body = fields
+        body["id"] = id
+        let result: SecurityActionResult = try await engine.request(route, body)
+        guard result.ok else { throw BridgeError("L’hôte n’a pas confirmé l’action.") }
+    }
 }
 
 private extension WorkspaceDetails {
@@ -346,6 +434,18 @@ private extension WorkspaceDetails {
                 outcome: "held", policyVerdict: "deny", policyRule: "scope.write", detectorVerdict: "not_run", latency: 9
             )
         ]
-        return Self(online: true, manager: true, monitoringAvailable: true, mock: true, gate: "ready", members: members, events: events)
+        let tracking = WorkspaceTracking(
+            requests: [
+                WorkspaceRequest(id: "demo-request-3", memberID: "bob", actor: "Bob", kind: .history, target: .database,
+                                 startedAt: now - 8_000, finishedAt: now - 7_880, status: 200),
+                WorkspaceRequest(id: "demo-request-2", memberID: "alice", actor: "Alice", kind: .changes, target: .gate,
+                                 startedAt: now - 36_182, finishedAt: now - 36_000, status: 200),
+                WorkspaceRequest(id: "demo-request-1", memberID: "alice", actor: "Alice", kind: .upload, target: .storage,
+                                 startedAt: now - 42_000, finishedAt: now - 41_600, status: 204)
+            ],
+            storage: WorkspaceStorage(usedBytes: 146_800_640, quotaBytes: 5_368_709_120),
+            retained: 120
+        )
+        return Self(online: true, manager: true, monitoringAvailable: true, mock: true, gate: "ready", members: members, events: events, tracking: tracking)
     }
 }

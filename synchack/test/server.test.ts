@@ -5,8 +5,8 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startServer, type ServerOptions } from '../server/server.ts'
-import { INVITE_TTL, MAX_MERGE_LINES } from '../server/store.ts'
-import { lanAddresses, sha256 } from '../shared/protocol.ts'
+import { INVITE_TTL, MAX_MERGE_LINES, WORKSPACE_REQUEST_LIMIT } from '../server/store.ts'
+import { lanAddresses, sha256, type WorkspaceTracking } from '../shared/protocol.ts'
 
 async function server(opts: ServerOptions = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'synchack-server-'))
@@ -109,6 +109,95 @@ test('a hosting Mac only creates projects for itself', async t => {
   if (!ip) return t.skip('no network address to call from')
   const remote = await x.api('POST', '/api/projects', { name: 'theirs', ...x.me('eve') }, undefined, `http://${ip}:${x.s.port}`)
   assert.equal(remote.status, 403)
+})
+
+test('real workspace requests are visible only to the owner, with no request contents', { timeout: 5000 }, async t => {
+  const entered = Promise.withResolvers<void>()
+  const finish = Promise.withResolvers<void>()
+  const x = await server({ host: '127.0.0.1', decide: async request => {
+    entered.resolve()
+    await finish.promise
+    return { event_id: request.event_id, decision: 'review', reason: 'needs a human' }
+  } })
+  t.after(() => x.close())
+  const alice = await x.create()
+  const bob = (await x.api('POST', '/api/join', { code: alice.code, ...x.me('bob') })).body
+  const outsider = await x.create('charlie')
+  const p = `/api/p/${alice.projectId}`
+  const activity = async () => {
+    const snapshot = await x.api('GET', `${p}/activity`, undefined, alice.token)
+    assert.equal(snapshot.status, 200)
+    return snapshot.body as WorkspaceTracking
+  }
+  assert.equal((await x.api('GET', `${p}/activity`, undefined, bob.token)).status, 403)
+  assert.equal((await x.api('GET', `${p}/activity`, undefined, outsider.token)).status, 401)
+  assert.equal((await x.api('GET', `${p}/activity`)).status, 401)
+  assert.deepEqual((await activity()).requests, [])
+
+  const content = Buffer.from('file contents are not part of request tracking')
+  const hash = sha256(content)
+  const upload = await fetch(`${x.s.url}${p}/blobs/${hash}`, {
+    method: 'PUT', headers: { authorization: `Bearer ${bob.token}` }, body: new Uint8Array(content),
+  })
+  assert.equal(upload.status, 204)
+  const path = 'private-file-name.txt'
+  const operation = x.api('POST', `${p}/ops`, { ops: [{ opId: 'private-op-id', path, hash, baseHash: null, baseVersion: 0 }] }, bob.token)
+  let observedID: string
+  try {
+    await entered.promise
+    const { requests, storage } = await activity()
+    const change = requests.find(request => request.kind === 'changes')!
+    observedID = change.id
+    assert.deepEqual([change.memberID, change.actor, change.target, change.finishedAt, change.status], ['bob', 'bob', 'gate', null, null])
+    assert.equal(storage.usedBytes, content.length)
+  } finally {
+    finish.resolve()
+  }
+
+  const result = await operation
+  assert.equal(result.status, 200)
+  assert.equal(result.body.results[0].status, 'error', 'HTTP completion does not mean the gate allowed the change')
+  assert.equal((await x.api('GET', `${p}/blobs/${hash}`, undefined, alice.token)).status, 404)
+  await x.api('GET', `${p}/history?path=${encodeURIComponent(path)}`, undefined, bob.token)
+  const snapshot = await activity()
+  const { requests } = snapshot
+  assert.equal(requests.length, 4, 'only actual authenticated sync routes are traced')
+  const change = requests.find(request => request.id === observedID)!
+  assert.equal(change.status, 200)
+  assert.ok(change.finishedAt! >= change.startedAt)
+  assert.equal(requests.find(request => request.kind === 'upload')?.status, 204)
+  assert.equal(requests.find(request => request.kind === 'download')?.status, 404)
+  assert.equal(requests.find(request => request.kind === 'history')?.target, 'database')
+  for (const privateValue of [hash, path, content.toString(), 'private-op-id', bob.token, alice.code]) {
+    assert.ok(!JSON.stringify(snapshot).includes(privateValue))
+  }
+  const otherWorkspace = await x.api('GET', `/api/p/${outsider.projectId}/activity`, undefined, outsider.token)
+  assert.deepEqual(otherWorkspace.body.requests, [])
+})
+
+test('workspace request history stays bounded per project and survives a restart', { timeout: 5000 }, async t => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'invariant-activity-'))
+  let x = await server({ host: '127.0.0.1', dataDir, decide: async () => null })
+  t.after(async () => {
+    await x.close()
+    rmSync(dataDir, { recursive: true, force: true })
+  })
+  const alice = await x.create()
+  const other = await x.create('other')
+  const p = `/api/p/${alice.projectId}`
+  await x.api('GET', `/api/p/${other.projectId}/heads`, undefined, other.token)
+  await x.api('GET', `${p}/history?path=old.txt`, undefined, alice.token)
+  for (let index = 0; index < WORKSPACE_REQUEST_LIMIT; index++) {
+    await x.api('GET', `${p}/heads`, undefined, alice.token)
+  }
+  await x.close()
+  x = await server({ host: '127.0.0.1', dataDir, decide: async () => null })
+  const snapshot = (await x.api('GET', `${p}/activity`, undefined, alice.token)).body as WorkspaceTracking
+  assert.equal(snapshot.retained, WORKSPACE_REQUEST_LIMIT)
+  assert.equal(snapshot.requests.length, WORKSPACE_REQUEST_LIMIT)
+  assert.ok(snapshot.requests.every(request => request.kind === 'inventory' && request.status === 200))
+  const otherSnapshot = (await x.api('GET', `/api/p/${other.projectId}/activity`, undefined, other.token)).body as WorkspaceTracking
+  assert.equal(otherSnapshot.requests.length, 1)
 })
 
 /** Uploads `files` as v1 of each path, then returns a helper that sends ops against base v1. */
