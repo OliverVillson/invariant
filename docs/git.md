@@ -18,8 +18,8 @@ It does:
   add it back.
 - Tie each change to a member through the branch prefix and the PR author login; if they disagree, `block`.
   Commit author fields are never used.
-- Fail closed: decision service down, slow or answering nonsense, GitHub API errors, a missing
-  `members.json`: the check fails.
+- Fail closed: decision service down, slow or answering nonsense, SWI-Prolog failing to install in the job,
+  GitHub API errors, a missing or invalid `members.json`: the check fails.
 
 It does not:
 
@@ -31,8 +31,9 @@ It does not:
   the repository can always undo it.
 - Protect branches other than the protected default branch. Agents can push what they like to their
   `agents/**` branches; they are judged when a pull request opens from them.
-- Judge what a file *does* once merged. It judges each changed file against the policy and the detector;
-  scopes and protected paths are whatever the decision service's facts say.
+- Judge what a file *does* once merged. It judges each changed file against the lanes and, with a hosted
+  service, the detector. In the default in-job mode there is no detector: inside its lane an agent's code
+  passes, so keep normal pull request review for it.
 - Protect secrets from an agent with write access. Any workflow file on any pushed branch runs with the
   repository's secrets (see hardening below).
 
@@ -43,32 +44,96 @@ so an agent could edit `.github/workflows/invariant-gate.yml` or `synchack/git/`
 `pull_request_target` runs both from the repository's **default branch**, whatever the PR's base branch is
 (so the gate only exists for a repo once it is on the default branch). The PR's commits are fetched only as
 git objects and diffed; nothing from the PR is checked out, installed or executed. Keep it that way if you
-edit the workflow: never check out the PR head and run code from it in this job. Membership is still read
-from the PR's base branch tip (`--members-rev`).
+edit the workflow: never check out the PR head and run code from it in this job. Membership and lanes are
+still read from the PR's base branch tip (`--members-rev`, and `facts --rev` for the in-job service). The
+in-job decision service is `policy/` and `invariant-policy/` from the default-branch checkout.
 
 **Public repositories:** since 2 December 2026 GitHub blocks `pull_request_target` on public repositories
 unless an Actions policy allows it; without one every PR gets a `startup_failure` instead of a verdict
 (tested on a fork). Add a policy (Settings > Actions > Policies) that allows the `pull_request_target`
 event for `.github/workflows/invariant-gate.yml` only. Private repositories are not affected.
 
-## Setup in 5 steps
+## Quick start: one file, one required check
 
-### 1. Write `.invariant/members.json` on the default branch
+No server to run. Without the `INVARIANT_DECISION_URL` secret, the workflow starts the decision service
+**inside the GitHub job**, in rules-only mode: it installs SWI-Prolog and the service's pinned Python
+packages, turns `.invariant/members.json` into Prolog facts, and asks that service about every changed file.
+
+1. **Write `.invariant/members.json` on the default branch** (one lane per agent, below).
+2. **Merge `.github/workflows/invariant-gate.yml` and `synchack/`, `policy/`, `invariant-policy/`,
+   `deploy/requirements-decision.txt` into the default branch** (the workflow runs from there).
+3. **Make `invariant-gate` a required check** and create the `invariant-approved` label
+   ("Protect the default branch" below).
+   Public repository: add the Actions policy for `pull_request_target` (above).
+
+That is all. A run takes under a minute (about 20 s of it installing SWI-Prolog 9.2.9 from apt). Tested on a
+fork on 5 December 2026 with no secret set: an in-lane edit passed, an out-of-lane edit and a protected file
+outside the lane were blocked (`out_of_scope`), and a change in a protected folder was held for review, then
+passed once the owner added the label.
+
+### What rules-only mode decides, on GitHub
+
+- A change **inside the member's lane** (`paths`) is `allow`: the check passes. No model looks at the
+  content (there is no detector in the job), so **normal pull request review still applies** to code inside
+  a lane: the gate keeps agents in their folders, it does not judge what their code does.
+- A change **outside the lane** is `block`: the check fails and no label can override it.
+- A change to a **protected** path is `review`: the check fails with "held for owner review" until the owner
+  adds the `invariant-approved` label (see "What it protects").
+- A **denied** path is `block`, inside a lane too.
+- `.invariant/`, `.git/` and secret-looking files (`.env`, `*.pem`, `*.key`, ...) are always `block`.
+
+### `.invariant/members.json`: the lanes
 
 ```json
 {
   "owner": "alice-human",
   "members": {
-    "alice-agent": { "branches": ["agents/alice/"], "github": ["alice-bot"] },
-    "bob-agent":   { "branches": ["agents/bob/"],   "github": ["bob-bot"] }
-  }
+    "alice-agent": { "branches": ["agents/alice/"], "github": ["alice-bot"], "paths": ["frontend/"] },
+    "bob-agent":   { "branches": ["agents/bob/"],   "github": ["bob-bot"],   "paths": ["backend/", "shared/"] }
+  },
+  "protected": ["package.json", "frontend/package.json", ".github/"],
+  "deny": ["backend/migrations/"]
 }
 ```
 
-`owner` is the GitHub login allowed to approve reviews. Each member's `branches` are the ref prefixes it may
-push and `github` the logins that may author its pull requests. The gate always reads this file from the
-base branch, and a pull request that changes anything under `.invariant/` is refused, so an agent cannot
-make itself owner. Commit it and protect the branch (step 3) before agents start.
+- `owner`: the GitHub login allowed to approve reviews.
+- `branches`: the ref prefixes the member may push; `github`: the logins that may author its pull requests.
+- `paths`: the member's lane, folders relative to the repository root (`"/"` = the whole repository).
+  Matching is by whole path component (`frontend/` never matches `frontend-old/`) and case-insensitive.
+  A member without `paths` can change nothing.
+- `protected`: paths whose changes need the owner's approval. A path ending in `/` is a folder: every member
+  may propose changes inside it, all held for review. A path without `/` (a file) is held for review when it
+  is inside the member's lane; outside every lane it stays `block` (the engine checks the lane first and
+  cannot open a single file without opening its folder). So protect `frontend/package.json` for alice, and
+  leave the root `package.json` to the owner.
+- `deny`: paths no member may change, approval or not. Useful inside lanes (outside a lane it is already a
+  block).
+- Member names, paths and logins are data: `invariant-git facts` writes them as quoted Prolog atoms and
+  strings and refuses control characters and paths the engine would reject (`..`, absolute, `C:`, trailing
+  dots, non-ASCII, ...). The service's member ids allow `[A-Za-z0-9_.-]` only: keep names to that.
+
+The gate always reads this file from the PR's **base** commit, never from the pull request, and a pull
+request that changes anything under `.invariant/` is refused, so an agent cannot widen its lane or make
+itself owner. To see the facts it produces:
+
+```sh
+cd synchack
+node git/invariant-git.ts facts --repo .. --rev origin/main --out /tmp/invariant-facts.pl
+```
+
+The facts file must be outside the repository (the engine refuses one inside a workspace). Its ids are the
+ones `check` sends: `org_id` = `INVARIANT_ORG` (default `demo-org`), `workspace_id` = the repository's folder
+name.
+
+## Setup with a hosted decision service (optional)
+
+Use this when you want the AgentDoG detector, or one service for several repositories.
+
+### 1. Write `.invariant/members.json` on the default branch
+
+As above. The hosted service does not read `paths`/`protected`/`deny` from it: write its facts with
+`invariant-git facts` and start it with `INVARIANT_POLICY_FACTS` pointing at them (`policy/README.md`).
+Commit it and protect the branch (below) before agents start.
 
 ### 2. Give the workflow the decision service
 
@@ -83,9 +148,10 @@ In the repository's **Settings > Secrets and variables > Actions**, add:
 - `INVARIANT_API_TOKEN`: the service's bearer token. The deployed service (`INVARIANT_REQUIRE_TOKEN=1`)
   refuses every request without it.
 
-Without the URL the check fails closed: every pull request is blocked.
+With the URL set, the workflow uses it and runs nothing in the job; a service that is down, slow or answers
+nonsense fails the check. Without the URL, the in-job mode above.
 
-### 3. Protect the default branch with the check required
+## Protect the default branch with the check required
 
 **Settings > Branches** (or **Rules > Rulesets**) for the default branch:
 
@@ -98,10 +164,10 @@ Without the URL the check fails closed: every pull request is blocked.
 Hardening (recommended): an agent with write access can push a branch with its *own* workflow that reports a
 check named `invariant-gate`. Where available, use a ruleset with **Require workflows to pass before
 merging** pointing at `.github/workflows/invariant-gate.yml` on the default branch, so only this workflow
-counts. Put the two secrets in an environment restricted to the default branch if you need to keep them
-away from agents' branches.
+counts. With a hosted service, put the two secrets in an environment restricted to the default branch if you need
+to keep them away from agents' branches (the in-job mode has no secret to leak).
 
-### 4. One worktree per agent
+## One worktree per agent
 
 ```sh
 cd synchack
@@ -112,7 +178,7 @@ It creates `../<repo>-alice-agent` on a new branch `agents/alice/work` from the 
 advisory `pre-push` hook there, and prints the path. Point that agent at that folder; it opens pull requests
 from its branch, authored by its own GitHub login.
 
-### 5. Self-hosted git: the server-side hook
+## Self-hosted git: the server-side hook
 
 Without GitHub, the enforcement point is a `pre-receive` hook in the bare repository everyone pushes to:
 
@@ -135,4 +201,7 @@ approval status, and one row per file with its verdict, what decided it and why.
 - `.github/workflows/invariant-gate.yml`: the workflow.
 - `synchack/git/action/run.ts`: what the workflow runs; `gate.ts` holds the logic, `gate.test.ts` its tests
   (`cd synchack && node --test git/action/`).
-- `synchack/git/invariant-git.ts`: the CLI (`check`, `worktree add`, `hook install`).
+- `synchack/git/invariant-git.ts`: the CLI (`check`, `worktree add`, `hook install`, `facts`);
+  `synchack/git/facts.ts` turns members.json into the engine's facts (tests in `synchack/test/git.test.ts`).
+- `policy/service.py` + `invariant-policy/policy/`: the decision service and Bhavik's Prolog engine, run in
+  the job (`INVARIANT_POLICY_FACTS`, `INVARIANT_REQUIRE_DETECTOR=0`) or hosted.
