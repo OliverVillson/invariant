@@ -1,0 +1,11 @@
+# AgentDoG adapter (agentdog/adapter.py). torch is installed first, CPU-only, by agentdog.Dockerfile.
+# Same versions as the tested agentdog/.venv.
+transformers==5.26.0
+tokenizers==0.23.3
+safetensors==0.8.0
+accelerate==1.16.0
+huggingface_hub==2.6.0
+fastapi==0.165.1
+uvicorn==0.55.0
+httpx==0.29.0
+pydantic==2.14.4

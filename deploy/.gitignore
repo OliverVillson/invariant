@@ -1,0 +1,3 @@
+# Model weights (1.6 GB, fetched by fetch-model.sh) and the token file never go into git.
+models/
+.env

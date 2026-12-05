@@ -1,0 +1,7 @@
+# Build context is the repository root: send only what decision.Dockerfile copies.
+*
+!deploy/requirements-decision.txt
+!invariant-policy/policy/
+!policy/service.py
+!policy/prolog/facts/demo-bhavik.pl
+**/__pycache__

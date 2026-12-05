@@ -1,0 +1,8 @@
+# Build context is the repository root: send only what agentdog.Dockerfile copies (never agentdog/models/).
+*
+!deploy/requirements-agentdog.txt
+!deploy/agentdog-model.sha256
+!deploy/agentdog-entrypoint.sh
+!deploy/fetch-model.sh
+!agentdog/adapter.py
+!agentdog/run_example.py

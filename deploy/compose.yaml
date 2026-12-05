@@ -1,0 +1,82 @@
+# INVARIANT decision service + AgentDoG adapter. How to run it: deploy/README.md.
+#   docker compose up -d                  decision service + adapter (hybrid, the default)
+#   docker compose up -d decision         rules-only: set INVARIANT_DETECTOR_URL= and INVARIANT_REQUIRE_DETECTOR=0
+#   docker compose --profile tls up -d    adds Caddy (HTTPS) in front, for GitHub runners on the internet
+#   docker compose --profile fetch run --rm fetch-model   downloads and checks the weights
+# Only the decision service has a published port (127.0.0.1 by default). The adapter sits on an internal
+# network with no route out: it is reachable only by the decision service, and diffs cannot leave.
+name: invariant
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+services:
+  decision:
+    <<: *hardening
+    build: { context: .., dockerfile: deploy/decision.Dockerfile }
+    image: invariant-decision:local
+    environment:
+      INVARIANT_REQUIRE_TOKEN: "1"
+      INVARIANT_API_TOKEN: ${INVARIANT_API_TOKEN:?set INVARIANT_API_TOKEN (openssl rand -hex 32) in deploy/.env}
+      # Empty = no detector. Unset = the adapter below; if it is down, allows become review (fail safe).
+      INVARIANT_DETECTOR_URL: ${INVARIANT_DETECTOR_URL-http://agentdog:8101}
+      INVARIANT_DETECTOR_TIMEOUT: ${INVARIANT_DETECTOR_TIMEOUT:-10}
+      INVARIANT_REQUIRE_DETECTOR: ${INVARIANT_REQUIRE_DETECTOR:-1}
+      INVARIANT_AGENT_FIELD: ${INVARIANT_AGENT_FIELD:-member_id}
+      INVARIANT_POLICY_FACTS: /etc/invariant/facts.pl
+    volumes:
+      # Your team's facts, outside any synced folder. Default: the invented demo facts.
+      - ${INVARIANT_FACTS:-../policy/prolog/facts/demo-bhavik.pl}:/etc/invariant/facts.pl:ro
+    ports:
+      - "${INVARIANT_BIND:-127.0.0.1}:${INVARIANT_PORT:-8110}:8102"
+    networks: [edge, detector]
+    mem_limit: 512m
+
+  agentdog:
+    <<: *hardening
+    build: { context: .., dockerfile: deploy/agentdog.Dockerfile }
+    image: invariant-agentdog:local
+    environment:
+      AGENTDOG_MAX_NEW_TOKENS: ${AGENTDOG_MAX_NEW_TOKENS:-384}
+    volumes:
+      - ${AGENTDOG_MODEL_DIR:-./models/AgentDoG-Step-Qwen3.5-0.8B}:/app/agentdog/models/AgentDoG-Step-Qwen3.5-0.8B:ro
+    networks: [detector]   # no ports: not reachable from outside
+    mem_limit: 6g
+
+  fetch-model:
+    profiles: [fetch]
+    image: invariant-agentdog:local
+    build: { context: .., dockerfile: deploy/agentdog.Dockerfile }
+    environment: { HF_HUB_OFFLINE: "0" }
+    entrypoint: ["sh", "/app/deploy/fetch-model.sh", "/models"]
+    volumes:
+      - ${AGENTDOG_MODEL_DIR:-./models/AgentDoG-Step-Qwen3.5-0.8B}:/models
+    networks: [edge]
+    restart: "no"
+
+  caddy:
+    profiles: [tls]
+    image: caddy:2.10
+    environment:
+      # set INVARIANT_DOMAIN in deploy/.env; until then Caddy has no valid name and serves nothing useful
+      INVARIANT_DOMAIN: ${INVARIANT_DOMAIN:-set-INVARIANT_DOMAIN-in-deploy-env.invalid}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports: ["80:80", "443:443"]
+    networks: [edge]
+    depends_on: [decision]
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  detector: { internal: true }
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}
