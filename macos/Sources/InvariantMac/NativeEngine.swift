@@ -420,8 +420,8 @@ private extension WorkspaceDetails {
         let events = [
             SyncEvent(
                 id: "demo-1048", memberID: "alice", actor: "Alice", path: "design/tokens.json", at: now - 36_000,
-                decision: "allow", reason: "La règle autorise cette modification et l’évaluation du risque est favorable.",
-                outcome: "ok", policyVerdict: "allow", policyRule: "scope.write", detectorVerdict: "safe", latency: 118
+                decision: "allow", reason: "La règle autorise cette modification.",
+                outcome: "ok", policyVerdict: "allow", policyRule: "scope.write", detectorVerdict: "not_run", latency: 118
             ),
             SyncEvent(
                 id: "demo-1047", memberID: "bob", actor: "Bob", path: "config/storage.yml", at: now - 156_000,
