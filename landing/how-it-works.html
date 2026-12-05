@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101420">
+  <title>How it works — INVARIANT</title>
+  <meta name="description" content="How INVARIANT checks every change on the host with rules and a guard model before anyone else receives it.">
+  <link rel="alternate" hreflang="en" href="how-it-works.html">
+  <link rel="alternate" hreflang="fr" href="fr/how-it-works.html">
+  <link rel="alternate" hreflang="sv" href="sv/how-it-works.html">
+  <link rel="icon" href="assets/vector/mark-cobalt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/space-grotesk.css">
+  <link rel="stylesheet" href="invariant.css">
+  <script defer src="invariant.js"></script>
+</head>
+<body class="page-how-it-works" data-resume="Resume animations" data-pause="Pause animations">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead" id="top">
+    <div class="frame bar">
+      <a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
+      <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
+      <nav class="primary" id="primary" aria-label="Main navigation"><a href="product.html">Product</a><a href="how-it-works.html" aria-current="page">How it works</a><a href="research.html">Research</a><a href="download.html">Download</a></nav>
+      <div class="utilities">
+        <details class="locale">
+          <summary aria-label="Language">EN <span aria-hidden="true">⌄</span></summary>
+          <div><a href="how-it-works.html" lang="en" hreflang="en" aria-current="page">English</a><a href="fr/how-it-works.html" lang="fr" hreflang="fr" >Français</a><a href="sv/how-it-works.html" lang="sv" hreflang="sv" >Svenska</a></div>
+        </details>
+        <a class="account" href="account/?lang=en">Web account <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+      </div>
+    </div>
+    <div class="page-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero" aria-labelledby="how-title">
+      <div class="frame page-hero-inner">
+        <h1 id="how-title" class="reveal-lines">Every change stops at the threshold.</h1>
+        <p>SyncHack keeps files in sync. INVARIANT adds a checkpoint on the host, between the change you make and the copy everyone else receives.</p>
+      </div>
+      <svg class="mark hero-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg>
+    </section>
+
+    <section class="frame section pipeline" aria-label="The path of one change">
+      <div class="stage-wrap">
+        <figure class="stage" data-stage data-step="5" aria-hidden="true">
+          <div class="stage-track">
+            <span class="stop" data-at="1">Member</span>
+            <span class="stop" data-at="2">Host</span>
+            <span class="stop" data-at="3">Rules</span>
+            <span class="stop" data-at="4">Model</span>
+            <span class="stop gate-stop" data-at="5"><svg class="mark gate" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg></span>
+            <span class="stop" data-at="6">Team</span>
+            <span class="signal"></span>
+          </div>
+          <div class="stage-outcomes">
+            <span data-out="publish">Published</span>
+            <span data-out="review">Held for review</span>
+            <span data-out="block">Blocked</span>
+          </div>
+        </figure>
+      </div>
+      <ol class="steps">
+        <li data-step="1"><h2>A change is proposed</h2><p>A member or their agent edits a file. Their own copy changes right away; the change goes to the host, not to the team.</p></li><li data-step="2"><h2>The host checks the path and the sender</h2><p>The host works out the exact change, its content hash and who sent it, from the member’s token rather than from the request. Paths that try to leave the folder are refused here.</p></li><li data-step="3"><h2>The rules decide</h2><p>Rules written by people: who may write where, which files need review, who has been revoked. A request the rules cannot prove allowed is denied.</p></li><li data-step="4"><h2>The guard model looks for risk</h2><p>Only when the rules allow, AgentDoG judges the change in context and answers safe, risky or unknown. It never sees what the rules refused.</p></li><li data-step="5"><h2>One of three outcomes</h2><p>Published when the rules allow and the model says safe. Held for review when anything is uncertain. Blocked when the rules say no. A held or blocked change never reaches another member.</p></li>
+      </ol>
+    </section>
+
+    <section class="matrix-band" aria-labelledby="matrix-title">
+      <div class="frame section">
+        <div class="section-intro">
+          <h2 id="matrix-title">The decision, in full.</h2>
+          <p>The rules always speak first. The model can only make an outcome stricter.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="matrix">
+            <thead><tr><th scope="col">Rules</th><th scope="col">Guard model</th><th scope="col">Outcome</th></tr></thead>
+            <tbody><tr><th scope="row">Deny or error</th><td>Not asked</td><td><span class="outcome" data-out="block">Blocked</span></td></tr><tr><th scope="row">Needs review</th><td>Not asked</td><td><span class="outcome" data-out="review">Held for review</span></td></tr><tr><th scope="row">Allow</th><td>Safe</td><td><span class="outcome" data-out="publish">Published</span></td></tr><tr><th scope="row">Allow</th><td>Risky or unknown</td><td><span class="outcome" data-out="review">Held for review</span></td></tr><tr><th scope="row">Allow</th><td>Unavailable or too slow</td><td><span class="outcome" data-out="review">Held for review</span></td></tr><tr><th scope="row">Member revoked or writes stopped</th><td>Any answer</td><td><span class="outcome" data-out="block">Blocked</span></td></tr></tbody>
+          </table>
+        </div>
+        <p class="section-note">If the decision service is down, nothing is published.</p>
+      </div>
+    </section>
+
+    <section class="rules-band" aria-labelledby="keep-title">
+      <div class="frame section rules-grid">
+        <div class="rules-copy">
+          <h2 id="keep-title">What the owner keeps.</h2>
+          <dl class="resource-list">
+            <div><dt>Local human review</dt><dd>The owner approves each inspectable change before it is published.</dd></div><div><dt>Stop writes</dt><dd>Stop one member’s writes, or everyone’s, then restore them. The host enforces it, not the interface.</dd></div><div><dt>A log you can check</dt><dd>Every decision and every approval is chained by hash. One command finds an edited or deleted row.</dd></div><div><dt>Refused content does not linger</dt><dd>Content that was never published is deleted after seven days. Published versions are never purged.</dd></div><div><dt>External service</dt><dd>A host can use a configured decision service. Publication stops if that service becomes unavailable.</dd></div>
+          </dl>
+        </div>
+        <div class="control-visual" data-perspective aria-hidden="true">
+          <img class="control-front" src="assets/vector/control-wireframe.svg" width="960" height="700" loading="lazy" decoding="async" alt="">
+          <img class="control-back" src="assets/vector/audit-layers.svg" width="800" height="640" loading="lazy" decoding="async" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section limits" aria-labelledby="not-title">
+      <h2 id="not-title">What it does not do.</h2>
+      <ul class="not-list"><li>Stop commands an agent runs on its own machine.</li><li>Control reads: every member already has a copy of the files.</li><li>Tell a person apart from their agent using the same identity.</li><li>Protect anything if the host itself is compromised.</li></ul>
+      <p class="section-note">The checkpoint covers changes sent through the host. Direct NAS access uses the server’s own permissions. The app assumes a trusted host.</p>
+    </section>
+    <section class="final-band" id="download" aria-labelledby="download-title">
+      <div class="frame section final-grid">
+        <div>
+          <h2 id="download-title">Your first workspace on Mac.</h2>
+          <p>Open the app and create or join a workspace. Choose “Explorer le suivi” to see the manager map with sample data. The macOS interface is in French.</p>
+          <a class="button button-paper" href="downloads/INVARIANT-macOS-arm64.zip" download>Download INVARIANT <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
+          <p class="release">Preview 0.2 · Apple Silicon · macOS 14+ · Engine included<br>Locally signed development build, without Apple notarization.</p>
+        </div>
+        <figure>
+          <a href="assets/apercu-manager.png"><img src="assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="macOS demo map showing members, the sync checkpoint, storage and the database."></a>
+          <figcaption>Manager map in the macOS app · demo</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <div><a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>The web account is separate from macOS workspaces, which use invitations.</p></div>
+      <nav aria-label="Main navigation"><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="research.html">Research</a><a href="download.html">Download</a><a href="account/?lang=en">Web account</a><a href="identite-en.html">Explore the visual identity</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101420">
+  <title>Fonctionnement — INVARIANT</title>
+  <meta name="description" content="Comment INVARIANT vérifie chaque changement sur l’hôte, avec des règles et un modèle de garde, avant que quiconque le reçoive.">
+  <link rel="alternate" hreflang="en" href="../how-it-works.html">
+  <link rel="alternate" hreflang="fr" href="../fr/how-it-works.html">
+  <link rel="alternate" hreflang="sv" href="../sv/how-it-works.html">
+  <link rel="icon" href="../assets/vector/mark-cobalt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/space-grotesk.css">
+  <link rel="stylesheet" href="../invariant.css">
+  <script defer src="../invariant.js"></script>
+</head>
+<body class="page-how-it-works" data-resume="Reprendre les animations" data-pause="Mettre les animations en pause">
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="masthead" id="top">
+    <div class="frame bar">
+      <a class="signature" href="../fr/index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
+      <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
+      <nav class="primary" id="primary" aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html" aria-current="page">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Télécharger</a></nav>
+      <div class="utilities">
+        <details class="locale">
+          <summary aria-label="Langue">FR <span aria-hidden="true">⌄</span></summary>
+          <div><a href="../how-it-works.html" lang="en" hreflang="en" >English</a><a href="../fr/how-it-works.html" lang="fr" hreflang="fr" aria-current="page">Français</a><a href="../sv/how-it-works.html" lang="sv" hreflang="sv" >Svenska</a></div>
+        </details>
+        <a class="account" href="../account/?lang=fr">Compte web <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+      </div>
+    </div>
+    <div class="page-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero" aria-labelledby="how-title">
+      <div class="frame page-hero-inner">
+        <h1 id="how-title" class="reveal-lines">Chaque changement s’arrête au seuil.</h1>
+        <p>SyncHack synchronise les fichiers. INVARIANT ajoute un contrôle sur l’hôte, entre le changement que tu fais et la copie que les autres reçoivent.</p>
+      </div>
+      <svg class="mark hero-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg>
+    </section>
+
+    <section class="frame section pipeline" aria-label="Le trajet d’un changement">
+      <div class="stage-wrap">
+        <figure class="stage" data-stage data-step="5" aria-hidden="true">
+          <div class="stage-track">
+            <span class="stop" data-at="1">Membre</span>
+            <span class="stop" data-at="2">Hôte</span>
+            <span class="stop" data-at="3">Règles</span>
+            <span class="stop" data-at="4">Modèle</span>
+            <span class="stop gate-stop" data-at="5"><svg class="mark gate" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg></span>
+            <span class="stop" data-at="6">Équipe</span>
+            <span class="signal"></span>
+          </div>
+          <div class="stage-outcomes">
+            <span data-out="publish">Publié</span>
+            <span data-out="review">Retenu pour revue</span>
+            <span data-out="block">Bloqué</span>
+          </div>
+        </figure>
+      </div>
+      <ol class="steps">
+        <li data-step="1"><h2>Un changement est proposé</h2><p>Un membre ou son agent modifie un fichier. Sa copie change tout de suite ; le changement part vers l’hôte, pas vers l’équipe.</p></li><li data-step="2"><h2>L’hôte vérifie le chemin et l’expéditeur</h2><p>L’hôte calcule le changement exact, son empreinte et qui l’envoie, d’après le jeton du membre et non d’après la requête. Les chemins qui cherchent à sortir du dossier sont refusés ici.</p></li><li data-step="3"><h2>Les règles décident</h2><p>Des règles écrites par des humains : qui peut écrire où, quels fichiers demandent une revue, qui a été révoqué. Une demande que les règles ne prouvent pas autorisée est refusée.</p></li><li data-step="4"><h2>Le modèle de garde cherche le risque</h2><p>Seulement si les règles autorisent, AgentDoG juge le changement dans son contexte et répond sûr, risqué ou inconnu. Il ne voit jamais ce que les règles ont refusé.</p></li><li data-step="5"><h2>Trois issues possibles</h2><p>Publié quand les règles autorisent et que le modèle répond sûr. Retenu pour revue dès qu’il y a un doute. Bloqué quand les règles disent non. Un changement retenu ou bloqué n’arrive jamais chez un autre membre.</p></li>
+      </ol>
+    </section>
+
+    <section class="matrix-band" aria-labelledby="matrix-title">
+      <div class="frame section">
+        <div class="section-intro">
+          <h2 id="matrix-title">La décision, en entier.</h2>
+          <p>Les règles parlent toujours en premier. Le modèle ne peut que rendre l’issue plus stricte.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="matrix">
+            <thead><tr><th scope="col">Règles</th><th scope="col">Modèle de garde</th><th scope="col">Issue</th></tr></thead>
+            <tbody><tr><th scope="row">Refus ou erreur</th><td>Pas consulté</td><td><span class="outcome" data-out="block">Bloqué</span></td></tr><tr><th scope="row">Revue requise</th><td>Pas consulté</td><td><span class="outcome" data-out="review">Retenu pour revue</span></td></tr><tr><th scope="row">Autorisé</th><td>Sûr</td><td><span class="outcome" data-out="publish">Publié</span></td></tr><tr><th scope="row">Autorisé</th><td>Risqué ou inconnu</td><td><span class="outcome" data-out="review">Retenu pour revue</span></td></tr><tr><th scope="row">Autorisé</th><td>Indisponible ou trop lent</td><td><span class="outcome" data-out="review">Retenu pour revue</span></td></tr><tr><th scope="row">Membre révoqué ou écritures arrêtées</th><td>Toute réponse</td><td><span class="outcome" data-out="block">Bloqué</span></td></tr></tbody>
+          </table>
+        </div>
+        <p class="section-note">Si le service de décision est en panne, rien n’est publié.</p>
+      </div>
+    </section>
+
+    <section class="rules-band" aria-labelledby="keep-title">
+      <div class="frame section rules-grid">
+        <div class="rules-copy">
+          <h2 id="keep-title">Ce que garde le responsable.</h2>
+          <dl class="resource-list">
+            <div><dt>Revue humaine locale</dt><dd>Le responsable valide chaque modification vérifiable avant sa publication.</dd></div><div><dt>Arrêter les écritures</dt><dd>Arrête les écritures d’un membre, ou de tous, puis rétablis-les. C’est l’hôte qui l’applique, pas l’interface.</dd></div><div><dt>Un journal vérifiable</dt><dd>Chaque décision et chaque approbation est chaînée par empreinte. Une commande trouve une ligne modifiée ou supprimée.</dd></div><div><dt>Le contenu refusé ne traîne pas</dt><dd>Un contenu jamais publié est supprimé après sept jours. Les versions publiées ne sont jamais purgées.</dd></div><div><dt>Service externe</dt><dd>Un hôte peut utiliser un service de décision configuré. Si le service est indisponible, la publication reste bloquée.</dd></div>
+          </dl>
+        </div>
+        <div class="control-visual" data-perspective aria-hidden="true">
+          <img class="control-front" src="../assets/vector/control-wireframe.svg" width="960" height="700" loading="lazy" decoding="async" alt="">
+          <img class="control-back" src="../assets/vector/audit-layers.svg" width="800" height="640" loading="lazy" decoding="async" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section limits" aria-labelledby="not-title">
+      <h2 id="not-title">Ce qu’il ne fait pas.</h2>
+      <ul class="not-list"><li>Arrêter les commandes qu’un agent lance sur sa propre machine.</li><li>Contrôler les lectures : chaque membre a déjà une copie des fichiers.</li><li>Distinguer une personne de son agent quand ils utilisent la même identité.</li><li>Protéger quoi que ce soit si l’hôte lui-même est compromis.</li></ul>
+      <p class="section-note">Le contrôle s’applique aux changements qui transitent par l’hôte. Les accès directs au NAS relèvent des droits du serveur. L’app suppose un hôte de confiance.</p>
+    </section>
+    <section class="final-band" id="download" aria-labelledby="download-title">
+      <div class="frame section final-grid">
+        <div>
+          <h2 id="download-title">Ton premier espace sur Mac.</h2>
+          <p>Ouvre l’app, puis crée un espace ou rejoins le tien. Clique sur « Explorer le suivi » pour voir la carte manager avec des données d’exemple.</p>
+          <a class="button button-paper" href="../downloads/INVARIANT-macOS-arm64.zip" download>Télécharger INVARIANT <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
+          <p class="release">Aperçu 0.2 · Apple Silicon · macOS 14+ · Moteur embarqué<br>Build de développement signé localement, sans notarisation Apple.</p>
+        </div>
+        <figure>
+          <a href="../assets/apercu-manager.png"><img src="../assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="Carte macOS en démonstration : membres, contrôle de synchronisation, stockage et base de données."></a>
+          <figcaption>Carte manager dans l’app macOS · démonstration</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <div><a class="signature" href="../fr/index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>Le compte web est distinct de l’accès aux espaces macOS, qui passe par une invitation.</p></div>
+      <nav aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Télécharger</a><a href="../account/?lang=fr">Compte web</a><a href="../identite.html">Voir l’identité visuelle</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

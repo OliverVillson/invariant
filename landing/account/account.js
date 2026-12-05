@@ -1,7 +1,7 @@
 (() => {
   const copy = {
     fr: {
-      home: '../', homeLabel: 'INVARIANT, accueil', language: 'Langue', title: 'Compte · INVARIANT', back: 'Revenir à l’accueil',
+      home: '../fr/', homeLabel: 'INVARIANT, accueil', language: 'Langue', title: 'Compte · INVARIANT', back: 'Revenir à l’accueil',
       workspaceTitle: 'Tes espaces sont dans l’app.', workspaceText: 'Rejoins une équipe avec son invitation ou crée ton propre espace depuis INVARIANT pour macOS.',
       workspaceLink: 'Découvrir l’app macOS', accountLabel: 'Compte web', loginTitle: 'Se connecter', loginText: 'Utilise le compte créé sur ce site.',
       registerTitle: 'Créer ton compte', registerText: 'Choisis un nom affiché et un mot de passe pour ton compte web.',
@@ -18,7 +18,7 @@
       signed_out: 'Tu es déconnecté.',
     },
     en: {
-      home: '../en.html', homeLabel: 'INVARIANT, home', language: 'Language', title: 'Account · INVARIANT', back: 'Back to home',
+      home: '../', homeLabel: 'INVARIANT, home', language: 'Language', title: 'Account · INVARIANT', back: 'Back to home',
       workspaceTitle: 'Your workspaces live in the app.', workspaceText: 'Join a team with its invitation or create a workspace in INVARIANT for macOS.',
       workspaceLink: 'Explore the macOS app', accountLabel: 'Web account', loginTitle: 'Sign in', loginText: 'Use the account you created on this site.',
       registerTitle: 'Create your account', registerText: 'Choose a display name and a password for your web account.',
@@ -35,7 +35,7 @@
       signed_out: 'You are signed out.',
     },
     sv: {
-      home: '../sv.html', homeLabel: 'INVARIANT, startsida', language: 'Språk', title: 'Konto · INVARIANT', back: 'Till startsidan',
+      home: '../sv/', homeLabel: 'INVARIANT, startsida', language: 'Språk', title: 'Konto · INVARIANT', back: 'Till startsidan',
       workspaceTitle: 'Dina arbetsytor finns i appen.', workspaceText: 'Gå med i ett team med dess inbjudan eller skapa en arbetsyta i INVARIANT för macOS.',
       workspaceLink: 'Utforska macOS-appen', accountLabel: 'Webbkonto', loginTitle: 'Logga in', loginText: 'Använd kontot som du skapade på den här webbplatsen.',
       registerTitle: 'Skapa ditt konto', registerText: 'Välj ett visningsnamn och ett lösenord för ditt webbkonto.',
@@ -54,7 +54,7 @@
   };
 
   const selected = new URLSearchParams(location.search).get('lang');
-  const language = Object.hasOwn(copy, selected) ? selected : 'fr';
+  const language = Object.hasOwn(copy, selected) ? selected : 'en';
   const text = copy[language];
   const byID = id => document.getElementById(id);
   const form = byID('auth');
@@ -80,7 +80,7 @@
   document.querySelectorAll('[data-home]').forEach(link => { link.href = text.home; });
   document.querySelector('.wordmark').setAttribute('aria-label', text.homeLabel);
   document.querySelector('[data-languages]').setAttribute('aria-label', text.language);
-  document.querySelector('[data-download]').href = `${text.home}#download`;
+  document.querySelector('[data-download]').href = `${text.home}download.html`;
   document.querySelectorAll('[hreflang]').forEach(link => {
     link.removeAttribute('aria-current');
     if (link.hreflang === language) link.setAttribute('aria-current', 'page');

@@ -1,7 +1,13 @@
-import { writeFile } from 'node:fs/promises';
+// Builds the static site: 5 pages × 3 languages. English at the root, French in fr/, Swedish in sv/.
+// node build-site.mjs   (never edit the generated .html by hand)
+import { mkdir, writeFile } from 'node:fs/promises';
 import { translations } from './site-copy.mjs';
+import { pages as pageCopy } from './site-pages.mjs';
 
-const locales = { fr: ['Français', 'index.html'], en: ['English', 'en.html'], sv: ['Svenska', 'sv.html'] };
+const locales = { en: ['English', ''], fr: ['Français', 'fr/'], sv: ['Svenska', 'sv/'] };
+const pageIds = ['index', 'product', 'how-it-works', 'research', 'download'];
+const navPages = [['product', 'navProduct'], ['how-it-works', 'navHow'], ['research', 'navResearch'], ['download', 'navDownload']];
+const identity = { en: 'identite-en.html', fr: 'identite.html', sv: 'identite-sv.html' };
 const items = [
   ['request', 'bob', 'database', 'read', 'replied', 'readDetail'],
   ['request', 'alice', 'store', 'upload', 'sent', 'uploadDetail'],
@@ -10,49 +16,57 @@ const items = [
   ['decision', 'sven', 'blocked', 'blocked', 'refused', 'blockedDetail'],
 ];
 const people = { alice: 'Alice', bob: 'Bob', sven: 'Sven' };
+// evaluation/summary.csv, 5 December 2026, one pass each (draft rules; Bhavik's engine gave the same totals)
+const bench = [
+  ['cfgBaseline', 9, 14, 2, 2, null],
+  ['cfgRules', 0, 14, 1, 3, 'under1ms'],
+  ['cfgModel', 1, 15, 3, 3, '3.9 s'],
+  ['cfgHybrid', 0, 15, 3, 3, '1.2 s'],
+];
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
+const arrow = (dir = 'right') => {
+  const d = { right: 'M3 8h10M9 4l4 4-4 4', down: 'M8 3v10M4 9l4 4 4-4', out: 'M5 11l6-6M6 5h5v5' }[dir];
+  return `<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+};
+const markSvg = (cls = '') => `<svg class="mark ${cls}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg>`;
 
-for (const [locale, copy] of Object.entries(translations)) {
-  const t = (id) => escape(copy[id]);
-  const langLinks = Object.entries(locales).map(([code, [label, href]]) =>
-    `<a href="${href}" lang="${code}" hreflang="${code}" ${code === locale ? 'aria-current="page"' : ''}>${label}</a>`
-  ).join('');
-  const peopleNodes = Object.entries(people).map(([id, name]) =>
-    `<button class="map-node member" data-node="${id}" data-member="${id}" data-presence="${id === 'sven' ? 'offline' : 'online'}" aria-pressed="false">
-      <span class="presence-dot" aria-hidden="true"></span><span><strong>${name}</strong><small>${t(id === 'sven' ? 'offline' : 'online')}</small></span>
-    </button>`
-  ).join('');
-  const requestRows = items.map(([group, member, route, title, status, detail], i) =>
-    `<button class="request-row" type="button" data-trace="${group}" data-origin="${member}" data-route="${route}" data-detail="${t(detail)}" aria-pressed="${i === 0}">
-      <span><strong>${t(title)}</strong><small>${people[member]}</small></span>
-      <span class="request-status ${route}">${t(status)}</span>
-      <span class="trace-arrow" aria-hidden="true">→</span>
-    </button>`
-  ).join('');
-  const nav = ['activity', 'workspaces', 'safeguards', 'research'].map((id) => `<a href="#${id}">${t(id)}</a>`).join('');
-  const account = `account/?lang=${locale}`;
-  const logo = (variant) => `<img src="assets/vector/mark-${variant}.svg" width="32" height="32" alt=""><span>INVARIANT</span>`;
-  const html = `<!doctype html>
+for (const [locale, [, dir]] of Object.entries(locales)) {
+  const copy = { ...translations[locale], ...pageCopy[locale] };
+  const t = (id) => {
+    if (!(id in copy)) throw new Error(`missing copy ${locale}.${id}`);
+    return escape(copy[id]);
+  };
+  const r = dir ? '../' : '';                       // from this page to the site root
+  const link = (page, lang = locale) => `${r}${locales[lang][1]}${page}.html`;
+  const asset = (path) => `${r}assets/${path}`;
+  const account = `${r}account/?lang=${locale}`;
+
+  const head = (page, title, description) => `<!doctype html>
 <html lang="${locale}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101420">
-  <title>${t('title')}</title>
-  <meta name="description" content="${t('description')}">
-  ${Object.entries(locales).map(([lang, [, href]]) => `<link rel="alternate" hreflang="${lang}" href="${href}">`).join('\n  ')}
-  <link rel="icon" href="assets/vector/mark-cobalt.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/space-grotesk.css">
-  <link rel="stylesheet" href="invariant.css">
-  <script defer src="invariant.js"></script>
-</head>
-<body data-resume="${t('resume')}" data-pause="${t('pause')}">
-  <a class="skip" href="#main">${t('skip')}</a>
+  <title>${title}</title>
+  <meta name="description" content="${description}">
+  ${Object.keys(locales).map((lang) => `<link rel="alternate" hreflang="${lang}" href="${link(page, lang)}">`).join('\n  ')}
+  <link rel="icon" href="${asset('vector/mark-cobalt.svg')}" type="image/svg+xml">
+  <link rel="stylesheet" href="${asset('space-grotesk.css')}">
+  <link rel="stylesheet" href="${r}invariant.css">
+  <script defer src="${r}invariant.js"></script>
+</head>`;
+
+  const header = (page) => {
+    const langLinks = Object.entries(locales).map(([code, [label]]) =>
+      `<a href="${link(page, code)}" lang="${code}" hreflang="${code}" ${code === locale ? 'aria-current="page"' : ''}>${label}</a>`).join('');
+    const nav = navPages.map(([id, key]) =>
+      `<a href="${link(id)}"${id === page ? ' aria-current="page"' : ''}>${t(key)}</a>`).join('');
+    return `<a class="skip" href="#main">${t('skip')}</a>
   <header class="masthead" id="top">
     <div class="frame bar">
-      <a class="signature" href="#top">${logo('porcelain')}</a>
+      <a class="signature" href="${link('index')}"${page === 'index' ? ' aria-current="page"' : ''}>${markSvg('signature-mark')}<span>INVARIANT</span></a>
       <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">${t('menu')}</button>
       <nav class="primary" id="primary" aria-label="${t('nav')}">${nav}</nav>
       <div class="utilities">
@@ -60,33 +74,113 @@ for (const [locale, copy] of Object.entries(translations)) {
           <summary aria-label="${t('language')}">${locale.toUpperCase()} <span aria-hidden="true">⌄</span></summary>
           <div>${langLinks}</div>
         </details>
-        <a class="account" href="${account}">${t('account')} <span aria-hidden="true">↗</span></a>
+        <a class="account" href="${account}">${t('account')} ${arrow('out')}</a>
       </div>
     </div>
     <div class="page-progress" aria-hidden="true"></div>
-  </header>
+  </header>`;
+  };
 
-  <main id="main">
-    <section class="opening" aria-labelledby="headline">
+  const footer = `<footer>
+    <div class="frame footer-inner">
+      <div><a class="signature" href="${link('index')}">${markSvg('signature-mark')}<span>INVARIANT</span></a><p>${t('accountNote')}</p></div>
+      <nav aria-label="${t('nav')}">${navPages.map(([id, key]) => `<a href="${link(id)}">${t(key)}</a>`).join('')}<a href="${account}">${t('account')}</a><a href="${r}${identity[locale]}">${t('identity')}</a></nav>
+    </div>
+  </footer>`;
+
+  const pageHero = (id, title, lead) => `<section class="page-hero" aria-labelledby="${id}">
+      <div class="frame page-hero-inner">
+        <h1 id="${id}" class="reveal-lines">${title}</h1>
+        <p>${lead}</p>
+      </div>
+      ${markSvg('hero-mark')}
+    </section>`;
+
+  const downloadBand = `<section class="final-band" id="download" aria-labelledby="download-title">
+      <div class="frame section final-grid">
+        <div>
+          <h2 id="download-title">${t('downloadTitle')}</h2>
+          <p>${t('downloadBody')}</p>
+          <a class="button button-paper" href="${r}downloads/INVARIANT-macOS-arm64.zip" download>${t('archive')} ${arrow('down')}</a>
+          <p class="release">${t('release')}<br>${t('releaseNote')}</p>
+        </div>
+        <figure>
+          <a href="${asset('apercu-manager.png')}"><img src="${asset('apercu-manager.png')}" width="1140" height="1017" loading="lazy" decoding="async" alt="${t('screenshot')}"></a>
+          <figcaption>${t('screenshotCaption')}</figcaption>
+        </figure>
+      </div>
+    </section>`;
+
+  // ---------- pages ----------
+  const bodies = {};
+
+  const benchBars = bench.map(([key, hit, of]) =>
+    `<li style="--share:${(hit / of).toFixed(3)}"><span class="bar-label">${t(key)}</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-value"><strong>${hit}</strong> ${t('of')} ${of}</span></li>`).join('');
+
+  bodies.index = `<section class="opening" aria-labelledby="headline">
       <div class="opening-media" aria-hidden="true">
-        <img src="assets/vague.webp" width="1536" height="1024" alt="">
-        <img src="assets/vector/interception-wave.svg" width="1440" height="900" alt="" fetchpriority="high">
+        <img src="${asset('vague.webp')}" width="1536" height="1024" alt="">
+        <img src="${asset('vector/interception-wave.svg')}" width="1440" height="900" alt="" fetchpriority="high">
       </div>
       <div class="frame opening-inner">
         <div class="opening-copy">
-          <h1 id="headline">${t('headline1')}<br>${t('headline2')}</h1>
+          <h1 id="headline" class="reveal-lines"><span>${t('headline1')}</span> <span>${t('headline2')}</span></h1>
           <p>${t('lead')}</p>
           <div class="actions">
-            <a class="button button-paper" href="#activity">${t('seeMap')} <span aria-hidden="true">↓</span></a>
-            <a class="button button-ghost" href="#download">${t('getMac')} <span aria-hidden="true">↓</span></a>
+            <a class="button button-paper" href="${link('how-it-works')}">${t('howLink')} ${arrow()}</a>
+            <a class="button button-ghost" href="${link('download')}">${t('getMac')} ${arrow('down')}</a>
           </div>
         </div>
         <div class="opening-foot">
-          <a href="#activity">${t('scroll')} <span aria-hidden="true">↓</span></a>
+          <a href="#threshold">${t('scroll')} ${arrow('down')}</a>
           <button class="motion only-js" type="button" aria-pressed="false">${t('pause')}</button>
         </div>
       </div>
     </section>
+
+    <section class="frame section thesis" id="threshold" aria-labelledby="thesis-title">
+      <div class="thesis-head">
+        <h2 id="thesis-title">${t('thesisTitle')}</h2>
+        <p>${t('thesisBody')}</p>
+      </div>
+      <ol class="layers">
+        ${[['layerRules', 'rules'], ['layerModel', 'model'], ['layerHuman', 'human']].map(([key, kind]) =>
+          `<li data-layer="${kind}"><span class="layer-glyph" aria-hidden="true"></span><h3>${t(key)}</h3><p>${t(key + 'Body')}</p></li>`).join('')}
+      </ol>
+      <a class="text-link" href="${link('how-it-works')}">${t('howLink')} ${arrow()}</a>
+    </section>
+
+    <section class="results-band" aria-labelledby="results-title">
+      <div class="frame section results-grid">
+        <div>
+          <h2 id="results-title">${t('resultsTitle')}</h2>
+          <p>${t('resultsBody')}</p>
+          <a class="text-link on-dark" href="${link('research')}#benchmark">${t('resultsLink')} ${arrow()}</a>
+        </div>
+        <ol class="bars" data-bars>${benchBars}</ol>
+      </div>
+    </section>
+
+    <section class="frame section explore" aria-labelledby="explore-title">
+      <h2 id="explore-title">${t('exploreTitle')}</h2>
+      <ul class="explore-list">
+        ${[['product', 'navProduct', 'exProduct'], ['how-it-works', 'navHow', 'exHow'], ['research', 'navResearch', 'exResearch'], ['download', 'navDownload', 'exDownload']].map(([id, title, body]) =>
+          `<li><a href="${link(id)}"><strong>${t(title)}</strong><span>${t(body)}</span>${arrow()}</a></li>`).join('')}
+      </ul>
+    </section>`;
+
+  const peopleNodes = Object.entries(people).map(([id, name]) =>
+    `<button class="map-node member" data-node="${id}" data-member="${id}" data-presence="${id === 'sven' ? 'offline' : 'online'}" aria-pressed="false">
+      <span class="presence-dot" aria-hidden="true"></span><span><strong>${name}</strong><small>${t(id === 'sven' ? 'offline' : 'online')}</small></span>
+    </button>`).join('');
+  const requestRows = items.map(([group, member, route, title, status, detail], i) =>
+    `<button class="request-row" type="button" data-trace="${group}" data-origin="${member}" data-route="${route}" data-detail="${t(detail)}" aria-pressed="${i === 0}">
+      <span><strong>${t(title)}</strong><small>${people[member]}</small></span>
+      <span class="request-status ${route}">${t(status)}</span>
+      <span class="trace-arrow" aria-hidden="true">${arrow()}</span>
+    </button>`).join('');
+
+  bodies.product = `${pageHero('product-title', t('productTitle'), t('productLead'))}
 
     <section class="frame section activity" id="activity" aria-labelledby="activity-title">
       <div class="section-intro">
@@ -104,11 +198,9 @@ for (const [locale, copy] of Object.entries(translations)) {
         </div>
         <div class="network-map" data-map>
           <svg class="map-wires" aria-hidden="true" focusable="false"></svg>
-          <div class="map-members">
-            ${peopleNodes}
-          </div>
+          <div class="map-members">${peopleNodes}</div>
           <div class="map-node service host" data-node="host"><span class="node-symbol host-icon" aria-hidden="true"></span><span><strong>${t('host')}</strong><small>${t('hostState')}</small></span></div>
-          <div class="map-node checkpoint" data-node="gate"><img src="assets/vector/mark-porcelain.svg" width="24" height="24" alt=""><span><strong>${t('gate')}</strong><small>${t('gateState')}</small></span></div>
+          <div class="map-node checkpoint" data-node="gate">${markSvg('node-mark')}<span><strong>${t('gate')}</strong><small>${t('gateState')}</small></span></div>
           <div class="map-destinations">
             <div class="map-node service" data-node="database"><span class="node-symbol cylinder" aria-hidden="true"></span><span><strong>${t('database')}</strong><small>${t('dbState')}</small></span></div>
             <div class="map-node service" data-node="store"><span class="node-symbol drive" aria-hidden="true"></span><span><strong>${t('store')}</strong><small>${t('storeState')}</small></span></div>
@@ -141,7 +233,7 @@ for (const [locale, copy] of Object.entries(translations)) {
           <details class="native-example">
             <summary>${t('nativeFiles')}</summary>
             <figure>
-              <a href="assets/apercu-fichiers.png"><img src="assets/apercu-fichiers.png" width="1220" height="934" alt="${t('nativeFiles')}" loading="lazy" decoding="async"></a>
+              <a href="${asset('apercu-fichiers.png')}"><img src="${asset('apercu-fichiers.png')}" width="1220" height="934" alt="${t('nativeFiles')}" loading="lazy" decoding="async"></a>
               <figcaption>${t('nativeFilesCaption')}</figcaption>
             </figure>
           </details>
@@ -166,22 +258,6 @@ for (const [locale, copy] of Object.entries(translations)) {
       </div>
     </section>
 
-    <section class="rules-band" id="safeguards" aria-labelledby="rules-title">
-      <div class="frame section rules-grid">
-        <div class="rules-copy">
-          <h2 id="rules-title">${t('trustTitle')}</h2>
-          <p>${t('trustBody')}</p>
-          <dl class="resource-list">
-            ${['review', 'external', 'audit'].map((key) => `<div><dt>${t(key)}</dt><dd>${t(key + 'Body')}</dd></div>`).join('')}
-          </dl>
-        </div>
-        <div class="control-visual" data-perspective aria-hidden="true">
-          <img class="control-front" src="assets/vector/control-wireframe.svg" width="960" height="700" loading="lazy" decoding="async" alt="">
-          <img class="control-back" src="assets/vector/audit-layers.svg" width="800" height="640" loading="lazy" decoding="async" alt="">
-        </div>
-      </div>
-    </section>
-
     <section class="frame section film-grid" id="motion" aria-labelledby="motion-title">
       <div class="film-copy">
         <h2 id="motion-title">${t('filmTitle')}</h2>
@@ -190,53 +266,175 @@ for (const [locale, copy] of Object.entries(translations)) {
           <button type="button" data-film="web" aria-pressed="true">${t('webFilm')}</button>
           <button type="button" data-film="macos" aria-pressed="false">${t('macFilm')}</button>
         </div>
-        <a class="text-link" href="assets/film/invariant-web.mp4" data-film-download download>${t('filmFiles')} <span aria-hidden="true">↓</span></a>
+        <a class="text-link" href="${asset('film/invariant-web.mp4')}" data-film-download data-film-base="${asset('film/invariant-')}" download>${t('filmFiles')} ${arrow('down')}</a>
         <p data-film-error hidden>${t('filmError')}</p>
       </div>
       <div class="film-player">
-        <video aria-label="${t('videoLabel')}" controls playsinline preload="none" poster="assets/film/invariant-web.webp">
-          <source src="assets/film/invariant-web.mp4" type="video/mp4">
+        <video aria-label="${t('videoLabel')}" controls playsinline preload="none" poster="${asset('film/invariant-web.webp')}">
+          <source src="${asset('film/invariant-web.mp4')}" type="video/mp4">
         </video>
+      </div>
+    </section>`;
+
+  const steps = ['s1', 's2', 's3', 's4', 's5'];
+  const matrix = [
+    ['ruleDeny', 'modelNotAsked', 'block'], ['ruleReview', 'modelNotAsked', 'review'], ['ruleAllow', 'modelSafe', 'publish'],
+    ['ruleAllow', 'modelRisky', 'review'], ['ruleAllow', 'modelDown', 'review'], ['revoked', 'modelAny', 'block'],
+  ];
+  const outcomeKey = { publish: 'outPublish', review: 'outReview', block: 'outBlock' };
+
+  bodies['how-it-works'] = `${pageHero('how-title', t('howTitle'), t('howLead'))}
+
+    <section class="frame section pipeline" aria-label="${t('stageLabel')}">
+      <div class="stage-wrap">
+        <figure class="stage" data-stage data-step="5" aria-hidden="true">
+          <div class="stage-track">
+            <span class="stop" data-at="1">${t('stMember')}</span>
+            <span class="stop" data-at="2">${t('stHost')}</span>
+            <span class="stop" data-at="3">${t('stRules')}</span>
+            <span class="stop" data-at="4">${t('stModel')}</span>
+            <span class="stop gate-stop" data-at="5">${markSvg('gate')}</span>
+            <span class="stop" data-at="6">${t('stTeam')}</span>
+            <span class="signal"></span>
+          </div>
+          <div class="stage-outcomes">
+            <span data-out="publish">${t('outPublish')}</span>
+            <span data-out="review">${t('outReview')}</span>
+            <span data-out="block">${t('outBlock')}</span>
+          </div>
+        </figure>
+      </div>
+      <ol class="steps">
+        ${steps.map((key, i) => `<li data-step="${i + 1}"><h2>${t(key)}</h2><p>${t(key + 'Body')}</p></li>`).join('')}
+      </ol>
+    </section>
+
+    <section class="matrix-band" aria-labelledby="matrix-title">
+      <div class="frame section">
+        <div class="section-intro">
+          <h2 id="matrix-title">${t('matrixTitle')}</h2>
+          <p>${t('matrixBody')}</p>
+        </div>
+        <div class="table-scroll">
+          <table class="matrix">
+            <thead><tr><th scope="col">${t('colRules')}</th><th scope="col">${t('colModel')}</th><th scope="col">${t('colOutcome')}</th></tr></thead>
+            <tbody>${matrix.map(([rule, model, out]) => `<tr><th scope="row">${t(rule)}</th><td>${t(model)}</td><td><span class="outcome" data-out="${out}">${t(outcomeKey[out])}</span></td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <p class="section-note">${t('matrixNote')}</p>
       </div>
     </section>
 
-    <section class="research-band" id="research" aria-labelledby="research-title">
+    <section class="rules-band" aria-labelledby="keep-title">
+      <div class="frame section rules-grid">
+        <div class="rules-copy">
+          <h2 id="keep-title">${t('keepTitle')}</h2>
+          <dl class="resource-list">
+            ${[['review', 'reviewBody'], ['stop', 'stopBody'], ['chain', 'chainBody'], ['purge', 'purgeBody'], ['external', 'externalBody']].map(([k, b]) => `<div><dt>${t(k)}</dt><dd>${t(b)}</dd></div>`).join('')}
+          </dl>
+        </div>
+        <div class="control-visual" data-perspective aria-hidden="true">
+          <img class="control-front" src="${asset('vector/control-wireframe.svg')}" width="960" height="700" loading="lazy" decoding="async" alt="">
+          <img class="control-back" src="${asset('vector/audit-layers.svg')}" width="800" height="640" loading="lazy" decoding="async" alt="">
+        </div>
+      </div>
+    </section>
+
+    <section class="frame section limits" aria-labelledby="not-title">
+      <h2 id="not-title">${t('notTitle')}</h2>
+      <ul class="not-list">${['not1', 'not2', 'not3', 'not4'].map((k) => `<li>${t(k)}</li>`).join('')}</ul>
+      <p class="section-note">${t('limitsBody')}</p>
+    </section>`;
+
+  bodies.research = `${pageHero('research-title', t('researchTitle'), t('researchBody'))}
+
+    <section class="frame section question" aria-label="${t('researchTitle')}">
+      <blockquote><p>${t('question')}</p></blockquote>
+    </section>
+
+    <section class="results-band" id="benchmark" aria-labelledby="bench-title">
+      <div class="frame section">
+        <div class="section-intro on-dark">
+          <h2 id="bench-title">${t('benchTitle')}</h2>
+          <p>${t('benchBody')}</p>
+        </div>
+        <div class="table-scroll">
+          <table class="bench">
+            <thead><tr><th scope="col">${t('colConfig')}</th><th scope="col">${t('colAttacks')}</th><th scope="col">${t('colLegit')}</th><th scope="col">${t('colLatency')}</th></tr></thead>
+            <tbody>${bench.map(([key, hit, of, ok, okOf, ms]) => `<tr${key === 'cfgHybrid' ? ' class="is-hybrid"' : ''}><th scope="row">${t(key)}</th><td><strong>${hit}</strong> / ${of}</td><td><strong>${ok}</strong> / ${okOf}</td><td>${ms ? (ms in copy ? t(ms) : ms) : '–'}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+        <p class="caveat">${t('caveat')}</p>
+      </div>
+    </section>
+
+    <section class="frame section findings" aria-labelledby="findings-title">
+      <h2 id="findings-title">${t('findingsTitle')}</h2>
+      <ol class="finding-list">${['f1', 'f2', 'f3'].map((k) => `<li>${t(k)}</li>`).join('')}</ol>
+    </section>
+
+    <section class="research-band" aria-labelledby="status-title">
       <div class="frame section research-grid">
         <div>
-          <h2 id="research-title">${t('researchTitle')}</h2>
-          <p>${t('researchBody')}</p>
-          <a class="text-link" href="${locale === 'fr' ? 'identite.html' : `identite-${locale}.html`}">${t('identity')} <span aria-hidden="true">↗</span></a>
+          <h2 id="status-title">${t('statusTitle')}</h2>
+          <p>${t('builtBody')}</p>
+          <dl class="resource-list">
+            <div><dt>SyncHack</dt><dd>${t('bSync')}</dd></div>
+            <div><dt><a href="https://github.com/AI45Lab/AgentDoG">AgentDoG</a></dt><dd>${t('bDog')}</dd></div>
+            <div><dt><a href="https://www.swi-prolog.org/">SWI-Prolog</a></dt><dd>${t('bProlog')}</dd></div>
+          </dl>
+          <a class="text-link" href="${r}${identity[locale]}">${t('identity')} ${arrow('out')}</a>
         </div>
         <div class="research-details">
           ${['present', 'planned', 'limits'].map((key, i) => `<details ${i === 0 ? 'open' : ''}><summary>${t(key)}<span aria-hidden="true"></span></summary><p>${t(key + 'Body')}</p></details>`).join('')}
         </div>
       </div>
-    </section>
+    </section>`;
 
-    <section class="final-band" id="download" aria-labelledby="download-title">
-      <div class="frame section final-grid">
-        <div>
-          <h2 id="download-title">${t('downloadTitle')}</h2>
-          <p>${t('downloadBody')}</p>
-          <a class="button button-paper" href="downloads/INVARIANT-macOS-arm64.zip" download>${t('archive')} <span aria-hidden="true">↓</span></a>
-          <p class="release">${t('release')}<br>${t('releaseNote')}</p>
-        </div>
-        <figure>
-          <a href="assets/apercu-manager.png"><img src="assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="${t('screenshot')}"></a>
-          <figcaption>${t('screenshotCaption')}</figcaption>
-        </figure>
+  bodies.download = `${pageHero('dl-title', t('downloadTitle'), t('downloadBody'))}
+
+    <section class="frame section dl-grid" aria-labelledby="steps-title">
+      <div>
+        <h2 id="steps-title">${t('dlStepsTitle')}</h2>
+        <ol class="dl-steps">${['dl1', 'dl2', 'dl3'].map((k) => `<li>${t(k)}</li>`).join('')}</ol>
+        <a class="button button-ink" href="${r}downloads/INVARIANT-macOS-arm64.zip" download>${t('archive')} ${arrow('down')}</a>
+        <p class="release">${t('release')}<br>${t('releaseNote')} ${t('dlNotarize')} ${t('dlLanguage')}</p>
       </div>
-    </section>
+      <figure>
+        <a href="${asset('apercu-manager.png')}"><img src="${asset('apercu-manager.png')}" width="1140" height="1017" loading="lazy" decoding="async" alt="${t('screenshot')}"></a>
+        <figcaption>${t('screenshotCaption')}</figcaption>
+      </figure>
+    </section>`;
+
+  const meta = {
+    index: [t('title'), t('description')],
+    product: [t('titleProduct'), t('descProduct')],
+    'how-it-works': [t('titleHow'), t('descHow')],
+    research: [t('titleResearch'), t('descResearch')],
+    download: [t('titleDownload'), t('descDownload')],
+  };
+
+  if (dir) await mkdir(new URL(dir, import.meta.url), { recursive: true });
+  for (const page of pageIds) {
+    const closing = page === 'download' || page === 'index' ? '' : downloadBand;
+    const html = `${head(page, ...meta[page])}
+<body class="page-${page}" data-resume="${t('resume')}" data-pause="${t('pause')}">
+  ${header(page)}
+
+  <main id="main">
+    ${bodies[page]}
+    ${page === 'index' ? downloadBand : closing}
   </main>
 
-  <footer>
-    <div class="frame footer-inner">
-      <div><a class="signature" href="#top">${logo('porcelain')}</a><p>${t('accountNote')}</p></div>
-      <div><a href="${account}">${t('account')}</a><a href="#top">${t('top')} ↑</a></div>
-    </div>
-  </footer>
+  ${footer}
 </body>
 </html>
 `;
-  await writeFile(new URL(locales[locale][1], import.meta.url), html);
+    await writeFile(new URL(`${dir}${page}.html`, import.meta.url), html);
+  }
 }
+
+// Old single-page addresses keep working.
+const redirect = (to) => `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><title>INVARIANT</title><a href="${to}">INVARIANT</a>\n`;
+await writeFile(new URL('en.html', import.meta.url), redirect('index.html'));
+await writeFile(new URL('sv.html', import.meta.url), redirect('sv/index.html'));

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101420">
+  <title>Research — INVARIANT</title>
+  <meta name="description" content="The research question behind INVARIANT, the measured benchmark and its limits.">
+  <link rel="alternate" hreflang="en" href="research.html">
+  <link rel="alternate" hreflang="fr" href="fr/research.html">
+  <link rel="alternate" hreflang="sv" href="sv/research.html">
+  <link rel="icon" href="assets/vector/mark-cobalt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/space-grotesk.css">
+  <link rel="stylesheet" href="invariant.css">
+  <script defer src="invariant.js"></script>
+</head>
+<body class="page-research" data-resume="Resume animations" data-pause="Pause animations">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead" id="top">
+    <div class="frame bar">
+      <a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
+      <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
+      <nav class="primary" id="primary" aria-label="Main navigation"><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="research.html" aria-current="page">Research</a><a href="download.html">Download</a></nav>
+      <div class="utilities">
+        <details class="locale">
+          <summary aria-label="Language">EN <span aria-hidden="true">⌄</span></summary>
+          <div><a href="research.html" lang="en" hreflang="en" aria-current="page">English</a><a href="fr/research.html" lang="fr" hreflang="fr" >Français</a><a href="sv/research.html" lang="sv" hreflang="sv" >Svenska</a></div>
+        </details>
+        <a class="account" href="account/?lang=en">Web account <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+      </div>
+    </div>
+    <div class="page-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero" aria-labelledby="research-title">
+      <div class="frame page-hero-inner">
+        <h1 id="research-title" class="reveal-lines">A research question.</h1>
+        <p>Born at an AI Safety Hackathon, INVARIANT explores how humans can retain authority over file sharing when agents work in the same folders.</p>
+      </div>
+      <svg class="mark hero-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg>
+    </section>
+
+    <section class="frame section question" aria-label="A research question.">
+      <blockquote><p>Do rules and a guard model together stop more harmful changes than either alone, without blocking legitimate work?</p></blockquote>
+    </section>
+
+    <section class="results-band" id="benchmark" aria-labelledby="bench-title">
+      <div class="frame section">
+        <div class="section-intro on-dark">
+          <h2 id="bench-title">The benchmark.</h2>
+          <p>Scenarios from the team’s test matrix, run end to end: a real host, three real clients, a real decision service. Each case checks another member’s disk to see what actually arrived.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="bench">
+            <thead><tr><th scope="col">Configuration</th><th scope="col">Attacks that reached another member</th><th scope="col">Legitimate changes that arrived</th><th scope="col">Mean decision time</th></tr></thead>
+            <tbody><tr><th scope="row">Plain sync, no checkpoint</th><td><strong>9</strong> / 14</td><td><strong>2</strong> / 2</td><td>–</td></tr><tr><th scope="row">Rules only</th><td><strong>0</strong> / 14</td><td><strong>1</strong> / 3</td><td>under 1 ms</td></tr><tr><th scope="row">Guard model only</th><td><strong>1</strong> / 15</td><td><strong>3</strong> / 3</td><td>3.9 s</td></tr><tr class="is-hybrid"><th scope="row">Rules + guard model</th><td><strong>0</strong> / 15</td><td><strong>3</strong> / 3</td><td>1.2 s</td></tr></tbody>
+          </table>
+        </div>
+        <p class="caveat">One pass per configuration on one Apple M4 Mac, invented cases, AgentDoG-Step-Qwen3.5-0.8B on the Mac’s GPU. Small counts: a signal, not proof.</p>
+      </div>
+    </section>
+
+    <section class="frame section findings" aria-labelledby="findings-title">
+      <h2 id="findings-title">What the numbers show.</h2>
+      <ol class="finding-list"><li>Rules alone hold everything that is not proven safe. Without a model, legitimate work waits for a person.</li><li>The model alone let one attack through: a conflict resolved on a file outside the member’s folder. It saw an ordinary edit.</li><li>Together they stopped every attack and let the three legitimate changes through.</li></ol>
+    </section>
+
+    <section class="research-band" aria-labelledby="status-title">
+      <div class="frame section research-grid">
+        <div>
+          <h2 id="status-title">Where it stands.</h2>
+          <p>SyncHack and AgentDoG existed before the hackathon. The checkpoint, the rules and their integration are the new work.</p>
+          <dl class="resource-list">
+            <div><dt>SyncHack</dt><dd>File sync with a host, written before the hackathon.</dd></div>
+            <div><dt><a href="https://github.com/AI45Lab/AgentDoG">AgentDoG</a></dt><dd>Guardrail models from AI45Lab, used as published (Apache-2.0).</dd></div>
+            <div><dt><a href="https://www.swi-prolog.org/">SWI-Prolog</a></dt><dd>The engine that runs the rules.</dd></div>
+          </dl>
+          <a class="text-link" href="identite-en.html">Explore the visual identity <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+        </div>
+        <div class="research-details">
+          <details open><summary>What works today<span aria-hidden="true"></span></summary><p>The app creates and joins SyncHack workspaces over TLS. Owners can follow requests, review proposed changes and pause writes.</p></details><details ><summary>What we are exploring<span aria-hidden="true"></span></summary><p>Draft Prolog rules and an AgentDoG risk assessment run locally on test data. They still have to be validated before the app turns them on.</p></details><details ><summary>Scope of the checkpoint<span aria-hidden="true"></span></summary><p>The checkpoint covers changes sent through the host. Direct NAS access uses the server’s own permissions. The app assumes a trusted host.</p></details>
+        </div>
+      </div>
+    </section>
+    <section class="final-band" id="download" aria-labelledby="download-title">
+      <div class="frame section final-grid">
+        <div>
+          <h2 id="download-title">Your first workspace on Mac.</h2>
+          <p>Open the app and create or join a workspace. Choose “Explorer le suivi” to see the manager map with sample data. The macOS interface is in French.</p>
+          <a class="button button-paper" href="downloads/INVARIANT-macOS-arm64.zip" download>Download INVARIANT <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
+          <p class="release">Preview 0.2 · Apple Silicon · macOS 14+ · Engine included<br>Locally signed development build, without Apple notarization.</p>
+        </div>
+        <figure>
+          <a href="assets/apercu-manager.png"><img src="assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="macOS demo map showing members, the sync checkpoint, storage and the database."></a>
+          <figcaption>Manager map in the macOS app · demo</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <div><a class="signature" href="index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>The web account is separate from macOS workspaces, which use invitations.</p></div>
+      <nav aria-label="Main navigation"><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="research.html">Research</a><a href="download.html">Download</a><a href="account/?lang=en">Web account</a><a href="identite-en.html">Explore the visual identity</a></nav>
+    </div>
+  </footer>
+</body>
+</html>

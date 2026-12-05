@@ -29,6 +29,28 @@ struct InvariantMacApp: App {
             OpeningFilmView().frame(minWidth: 450, minHeight: 282)
         }
         .defaultSize(width: 720, height: 450)
+
+        MenuBarExtra {
+            MenuBarMenu()
+        } label: {
+            Image(nsImage: Brand.menuBarMark).accessibilityLabel("INVARIANT")
+        }
+    }
+}
+
+private struct MenuBarMenu: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Espaces de travail") { show("workspaces") }
+        Button("Journal de sécurité") { show("activity") }
+        Divider()
+        Button("Quitter INVARIANT") { NSApp.terminate(nil) }.keyboardShortcut("q")
+    }
+
+    private func show(_ id: String) {
+        openWindow(id: id)
+        NSApp.activate()
     }
 }
 
@@ -95,6 +117,27 @@ enum Brand {
         case .block: (adaptive(light: 0x9C2E39, dark: 0xFFADB3), adaptive(light: 0xF8E7E8, dark: 0x4A2C36))
         }
     }
+
+    /// The split parallelogram (landing/assets/vector/mark-cobalt.svg), drawn as a template so macOS tints it.
+    static let menuBarMark: NSImage = {
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { _ in
+            let s: CGFloat = 18 / 32
+            let mark = NSBezierPath()
+            for half in [[(16, 5), (9, 5), (1, 27), (8, 27)], [(24, 5), (31, 5), (23, 27), (16, 27)]] {
+                mark.move(to: NSPoint(x: CGFloat(half[0].0) * s, y: CGFloat(half[0].1) * s))
+                for point in half.dropFirst() { mark.line(to: NSPoint(x: CGFloat(point.0) * s, y: CGFloat(point.1) * s)) }
+            }
+            mark.lineWidth = 1.6
+            mark.lineJoinStyle = .round
+            mark.lineCapStyle = .square
+            NSColor.black.setStroke()
+            mark.stroke()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "INVARIANT"
+        return image
+    }()
 
     static let wordmark = asset("wordmark")
     static let cover = asset("seuil")

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101420">
+  <title>Recherche — INVARIANT</title>
+  <meta name="description" content="La question de recherche d’INVARIANT, le banc d’essai mesuré et ses limites.">
+  <link rel="alternate" hreflang="en" href="../research.html">
+  <link rel="alternate" hreflang="fr" href="../fr/research.html">
+  <link rel="alternate" hreflang="sv" href="../sv/research.html">
+  <link rel="icon" href="../assets/vector/mark-cobalt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/space-grotesk.css">
+  <link rel="stylesheet" href="../invariant.css">
+  <script defer src="../invariant.js"></script>
+</head>
+<body class="page-research" data-resume="Reprendre les animations" data-pause="Mettre les animations en pause">
+  <a class="skip" href="#main">Aller au contenu</a>
+  <header class="masthead" id="top">
+    <div class="frame bar">
+      <a class="signature" href="../fr/index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a>
+      <button class="mobile-menu" type="button" aria-controls="primary" aria-expanded="false">Menu</button>
+      <nav class="primary" id="primary" aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html" aria-current="page">Recherche</a><a href="../fr/download.html">Télécharger</a></nav>
+      <div class="utilities">
+        <details class="locale">
+          <summary aria-label="Langue">FR <span aria-hidden="true">⌄</span></summary>
+          <div><a href="../research.html" lang="en" hreflang="en" >English</a><a href="../fr/research.html" lang="fr" hreflang="fr" aria-current="page">Français</a><a href="../sv/research.html" lang="sv" hreflang="sv" >Svenska</a></div>
+        </details>
+        <a class="account" href="../account/?lang=fr">Compte web <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+      </div>
+    </div>
+    <div class="page-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero" aria-labelledby="research-title">
+      <div class="frame page-hero-inner">
+        <h1 id="research-title" class="reveal-lines">Une question de recherche.</h1>
+        <p>Né d’un hackathon AI Safety, INVARIANT explore comment garder une autorité humaine sur le partage de fichiers quand des agents travaillent dans les mêmes dossiers.</p>
+      </div>
+      <svg class="mark hero-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg>
+    </section>
+
+    <section class="frame section question" aria-label="Une question de recherche.">
+      <blockquote><p>Des règles et un modèle de garde ensemble arrêtent-ils plus de changements nuisibles que chacun seul, sans bloquer le travail légitime ?</p></blockquote>
+    </section>
+
+    <section class="results-band" id="benchmark" aria-labelledby="bench-title">
+      <div class="frame section">
+        <div class="section-intro on-dark">
+          <h2 id="bench-title">Le banc d’essai.</h2>
+          <p>Des scénarios de la matrice de tests de l’équipe, joués de bout en bout : un vrai hôte, trois vrais clients, un vrai service de décision. Chaque cas regarde le disque d’un autre membre pour voir ce qui est vraiment arrivé.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="bench">
+            <thead><tr><th scope="col">Configuration</th><th scope="col">Attaques arrivées chez un autre membre</th><th scope="col">Changements légitimes arrivés</th><th scope="col">Temps moyen de décision</th></tr></thead>
+            <tbody><tr><th scope="row">Synchro simple, sans contrôle</th><td><strong>9</strong> / 14</td><td><strong>2</strong> / 2</td><td>–</td></tr><tr><th scope="row">Règles seules</th><td><strong>0</strong> / 14</td><td><strong>1</strong> / 3</td><td>moins de 1 ms</td></tr><tr><th scope="row">Modèle de garde seul</th><td><strong>1</strong> / 15</td><td><strong>3</strong> / 3</td><td>3.9 s</td></tr><tr class="is-hybrid"><th scope="row">Règles + modèle de garde</th><td><strong>0</strong> / 15</td><td><strong>3</strong> / 3</td><td>1.2 s</td></tr></tbody>
+          </table>
+        </div>
+        <p class="caveat">Un passage par configuration sur un Mac Apple M4, des cas inventés, AgentDoG-Step-Qwen3.5-0.8B sur le GPU du Mac. De petits nombres : un signal, pas une preuve.</p>
+      </div>
+    </section>
+
+    <section class="frame section findings" aria-labelledby="findings-title">
+      <h2 id="findings-title">Ce que montrent les chiffres.</h2>
+      <ol class="finding-list"><li>Les règles seules retiennent tout ce qui n’est pas prouvé sûr. Sans modèle, le travail légitime attend une personne.</li><li>Le modèle seul a laissé passer une attaque : un conflit résolu sur un fichier hors du dossier du membre. Il y a vu une modification ordinaire.</li><li>Ensemble, ils ont arrêté toutes les attaques et laissé passer les trois changements légitimes.</li></ol>
+    </section>
+
+    <section class="research-band" aria-labelledby="status-title">
+      <div class="frame section research-grid">
+        <div>
+          <h2 id="status-title">Où on en est.</h2>
+          <p>SyncHack et AgentDoG existaient avant le hackathon. Le contrôle, les règles et leur intégration sont le travail nouveau.</p>
+          <dl class="resource-list">
+            <div><dt>SyncHack</dt><dd>Synchronisation de fichiers avec un hôte, écrite avant le hackathon.</dd></div>
+            <div><dt><a href="https://github.com/AI45Lab/AgentDoG">AgentDoG</a></dt><dd>Modèles garde-fous d’AI45Lab, utilisés tels que publiés (Apache-2.0).</dd></div>
+            <div><dt><a href="https://www.swi-prolog.org/">SWI-Prolog</a></dt><dd>Le moteur qui exécute les règles.</dd></div>
+          </dl>
+          <a class="text-link" href="../identite.html">Voir l’identité visuelle <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
+        </div>
+        <div class="research-details">
+          <details open><summary>Ce qui fonctionne aujourd’hui<span aria-hidden="true"></span></summary><p>L’app crée et rejoint des espaces SyncHack via TLS. Le responsable peut suivre les requêtes, vérifier les changements proposés et suspendre les écritures.</p></details><details ><summary>Ce qui est à l’étude<span aria-hidden="true"></span></summary><p>Des brouillons de règles Prolog et d’une évaluation du risque par AgentDoG tournent en local, sur des données d’essai. Ils restent à valider avant d’être activés dans l’app.</p></details><details ><summary>Périmètre du contrôle<span aria-hidden="true"></span></summary><p>Le contrôle s’applique aux changements qui transitent par l’hôte. Les accès directs au NAS relèvent des droits du serveur. L’app suppose un hôte de confiance.</p></details>
+        </div>
+      </div>
+    </section>
+    <section class="final-band" id="download" aria-labelledby="download-title">
+      <div class="frame section final-grid">
+        <div>
+          <h2 id="download-title">Ton premier espace sur Mac.</h2>
+          <p>Ouvre l’app, puis crée un espace ou rejoins le tien. Clique sur « Explorer le suivi » pour voir la carte manager avec des données d’exemple.</p>
+          <a class="button button-paper" href="../downloads/INVARIANT-macOS-arm64.zip" download>Télécharger INVARIANT <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3v10M4 9l4 4 4-4"/></svg></a>
+          <p class="release">Aperçu 0.2 · Apple Silicon · macOS 14+ · Moteur embarqué<br>Build de développement signé localement, sans notarisation Apple.</p>
+        </div>
+        <figure>
+          <a href="../assets/apercu-manager.png"><img src="../assets/apercu-manager.png" width="1140" height="1017" loading="lazy" decoding="async" alt="Carte macOS en démonstration : membres, contrôle de synchronisation, stockage et base de données."></a>
+          <figcaption>Carte manager dans l’app macOS · démonstration</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="frame footer-inner">
+      <div><a class="signature" href="../fr/index.html"><svg class="mark signature-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="mark-l" pathLength="1" d="M16 5H9L1 27h7"/><path class="mark-r" pathLength="1" d="M24 5h7l-8 22h-7"/></svg><span>INVARIANT</span></a><p>Le compte web est distinct de l’accès aux espaces macOS, qui passe par une invitation.</p></div>
+      <nav aria-label="Navigation principale"><a href="../fr/product.html">Produit</a><a href="../fr/how-it-works.html">Fonctionnement</a><a href="../fr/research.html">Recherche</a><a href="../fr/download.html">Télécharger</a><a href="../account/?lang=fr">Compte web</a><a href="../identite.html">Voir l’identité visuelle</a></nav>
+    </div>
+  </footer>
+</body>
+</html>
