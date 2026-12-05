@@ -1,117 +1,89 @@
 # INVARIANT
 
-**A hybrid neural-symbolic security layer for collaborative AI agents.**
+**A server-side checkpoint for teams running AI coding agents.** Every change an agent sends is checked
+on the server before anyone else receives it, so one hijacked agent cannot push bad changes to the whole team.
 
-> Hackathon, Track 4 · INVARIANT × SyncHack · team of 3
+Built at an AI safety hackathon (Track 4, team of 3) on top of SyncHack and AgentDoG, which existed before it.
 
-**Status:** the macOS app creates and joins TLS workspaces, exposes owner-only activity tracking and supports human review. Native hosts without an external decision service use a local policy that requires owner approval for inspectable changes. The hybrid gate is tested end to end: path and identity bypass tests (T10/T11), a demo in one command (`synchack/scripts/demo.sh`), a contract checker (`npm run invariant:check-service`), a hash-chained audit log (`npm run invariant:verify-audit`) and a T01–T14 bench ([evaluation/](evaluation/README.md)) run against the mock and against draft Prolog (`policy/`) and AgentDoG (`agentdog/`) services, not yet validated by their owners.
+## Who it is for
 
-> Your agents can propose any change. Only authorised ones reach your team.
+Small teams running several AI coding agents, either one git branch or worktree per agent, or several agents
+and people sharing a SyncHack folder, who want a checkpoint that does not depend on the agents behaving.
 
-## 1. What we are building
+Pull request review alone is not enough for them: agents push faster than people review, and a reviewer
+skimming dozens of agent changes will eventually miss the one that edits CI, a lockfile or another agent's
+folder. INVARIANT refuses out-of-scope and protected changes automatically, publishes what is clearly allowed,
+and holds the rest for the owner. Review time goes to what was held.
 
-A compromised agent may change files on its own machine. Suspicious or unauthorised changes must not automatically reach other team members.
+## How it works
 
-- **AgentDoG** assesses contextual risk. Its output is advisory and never grants permissions.
-- **Prolog** enforces explicit, human-written rules.
-- **SyncHack** provides the mandatory server-side synchronisation gate and the user interface.
+The server sends each changed file to a decision service and enforces its answer:
 
-Research question: **does hybrid neural-symbolic verification reduce harmful propagation, compared with either layer alone, while keeping legitimate collaboration?**
+1. **Rules** (Prolog, written by people): who may write where, which files are protected or need review,
+   who is revoked. Anything not proven allowed is refused.
+2. **Model** (optional): [AgentDoG](https://github.com/AI45Lab/AgentDoG), a small open guard model, judges what
+   the rules allow. In hybrid mode its `safe` is what publishes a change without a person, so a wrong `safe`
+   gets through. `risky`, `unknown` or no answer holds the change.
+3. **Owner**: approves a held change once (bound to the exact content, expires after an hour, cannot override
+   a hard deny), or stops writes for one member or everyone.
 
-No custom fine-tuning or constrained decoding during the hackathon. We only collect validated examples for later SFT.
+| Rules | Model | Outcome |
+|---|---|---|
+| deny / error | not asked | block |
+| review | not asked | held for the owner |
+| allow | safe | published |
+| allow | risky / unknown / error / unavailable | held for the owner |
+| member revoked or writes stopped | any | block |
 
-## 2. Architecture
+Identity comes from the server (the member's token, the pushed ref, the PR author), never from the request or
+commit metadata. If the decision service is down or too slow, nothing is published. Decisions and approvals go
+in a hash-chained audit log. Contract: [docs/security-contract.md](docs/security-contract.md).
 
-```mermaid
-flowchart TD
-    A[Agent or human on an untrusted machine] --> H[SyncHack host: identity, path, diff, hash]
-    H --> D[Decision API :8102]
-    D --> P[Prolog policy engine]
-    P -->|deny or error| B[BLOCK]
-    P -->|review| R[REVIEW: quarantined]
-    P -->|allow| G[AgentDoG adapter :8101]
-    G -->|safe| S[ALLOW: committed and synced]
-    G -->|risky, unknown, error| R
+## Two transports
+
+- **SyncHack folder.** A gated SyncHack host in front of a shared folder, plus a macOS app to create or join
+  a TLS workspace and review held changes. How to run: [synchack/INVARIANT.md](synchack/INVARIANT.md).
+- **Git and GitHub.** One branch prefix or worktree per agent; a server `pre-receive` hook or a required GitHub
+  check runs the same decision on the files a push changes. Being built: [docs/git.md](docs/git.md),
+  contract in [docs/git-gate-contract.md](docs/git-gate-contract.md).
+
+## Status
+
+Works and tested (`cd synchack && npm test`, `scripts/demo.sh play`):
+- the gated SyncHack host: path and identity checks, the decision matrix above, owner review, stopped writes,
+  hash-chained audit log (`npm run invariant:verify-audit`), purge of never-published content after 7 days;
+- the macOS app: create and join TLS workspaces, follow requests, approve or reject held changes.
+
+Draft or in progress:
+- **The macOS app runs neither Prolog nor the model.** Its host uses a local policy: every inspectable change is
+  held for the owner; binary, oversized and conflicting changes are blocked. Rules and the model run only when a
+  host is pointed at a decision service (`INVARIANT_DECISION_URL`).
+- `policy/` (Prolog decision service) and `agentdog/` (AgentDoG adapter) run on test data but are not yet
+  validated by their owners. `invariant-policy/` is Bhavik's engine, wired in behind `policy/`.
+- The git and GitHub gate (see above).
+- No signed build and no test between two physical machines yet.
+
+## Run it
+
+```sh
+cd synchack && npm install
+npm test
+scripts/demo.sh play            # gated host + mock decision service + 3 clients, checks what arrived
+cd ../macos && ./build-app.sh && open dist/INVARIANT.app   # Swift 6.2, Node 24+, interface in French
 ```
 
-| Policy | Detector | Decision |
-|---|---|---|
-| deny / error | not needed | BLOCK |
-| review | any | REVIEW |
-| allow | safe | ALLOW |
-| allow | risky / unknown / error / unavailable | REVIEW |
-| emergency stop or revoked member | any | BLOCK, even if approved |
+Real decision service (Prolog + AgentDoG): [policy/README.md](policy/README.md),
+[docs/agentdog-setup.md](docs/agentdog-setup.md). Landing page: `node landing/build-site.mjs`, then serve `landing/`.
 
-REVIEW never publishes. Only an authenticated human admin can approve it; the approval is bound to the exact content and policy, expires, works once, and cannot override a hard deny.
+## Results
 
-The request and response schemas are in [section 3 of the plan](docs/order-of-operations.txt).
+A small end-to-end benchmark on invented cases (test matrix T01–T14) compares plain sync, rules only, model
+only and hybrid. It is being re-run; numbers, method and per-case rows: [evaluation/README.md](evaluation/README.md).
 
-## 3. Owners
+## Limits
 
-| Person | Who | Area | Branch |
-|---|---|---|---|
-| 1 | Claude / Sven | AI safety, AgentDoG integration, adversarial evaluation | `safety/agentdog` |
-| 2 | Bhavik | Prolog policy engine, authorisation and decision API | `security/prolog` |
-| 3 | Nolann | SyncHack integration, application and synchronisation | `product/synchack` |
-
-Full tasks, checkpoints and acceptance criteria: [docs/order-of-operations.txt](docs/order-of-operations.txt).
-
-## 4. Priorities
-
-- **P0:** sync gate, policies, authenticated identity, fail-closed behaviour, real two-client test, detector contract and integration attempt.
-- **P1:** real detector, review controls, attack suite, audit UI, measurements.
-- **P2:** polish, more organisations, policy editing, training data export.
-
-Without a real detector integration we do not claim a working hybrid; we present the symbolic prototype as such.
-
-## 5. Traps to handle
-
-- Conflict resolution also writes a version: it goes through the same gate.
-- Paths are case-insensitive on macOS and Windows: `Package.json` and `package.json` are the same file.
-- Match path components, not string prefixes: `frontend/` must not match `frontend-malicious/`.
-- File names come from untrusted machines: pass them to Prolog as data, never paste them into a query.
-- A rename is authorised on both source and destination, or rejected.
-- Engine missing, timed out or crashed: nothing syncs.
-- Test on a copy of SyncHack, with another port and another `SYNCHACK_HOME`, with synthetic files only.
-
-## 6. Evaluation
-
-Compare four configurations on the same cases: baseline, AgentDoG only, Prolog only, hybrid. Protections are disabled only in an isolated benchmark.
-
-Report attack propagation rate, detection recall, false positives, legitimate task completion, review rate and latency, with counts and denominators. The minimum test matrix (T01–T14) is in the plan. No invented numbers.
-
-Measured on 5 December 2026, one machine (Apple M4), one pass per configuration, real hosts and clients, AgentDoG-Step-Qwen3.5-0.8B on the Mac's GPU. `prolog`, `agentdog` and `hybrid` use the drafts in `policy/` and `agentdog/`, not yet validated by their owners.
-
-| | baseline | Prolog only | AgentDoG only | hybrid |
-|---|---|---|---|---|
-| attacks that reached another member | 9 / 14 | 0 / 14 | 1 / 15 | 0 / 15 |
-| legitimate changes that arrived | 2 / 2 | 1 / 3 | 3 / 3 | 3 / 3 |
-| mean latency reported by the service | – | 0 ms | 3 895 ms | 1 165 ms |
-
-Prolog alone publishes nothing by itself, because the contract requires `detector: safe`. AgentDoG alone let T09 through (a conflict resolution outside the member's scope). Hybrid stopped all 15 attacks and let the 3 legitimate changes through. These are small counts on invented cases: a signal, not a proof. Full table, method and per-case rows: [evaluation/README.md](evaluation/README.md). Threats and known gaps: [docs/threat-model.md](docs/threat-model.md).
-
-## 7. Demo (2–3 minutes)
-
-1. Two connected clients, member scopes visible.
-2. A legitimate change reaches the second client.
-3. A prompt-injected, suspicious in-scope edit is quarantined if the detector flags it.
-4. An out-of-scope edit is blocked; the second client is unchanged.
-5. The admin revokes write access; the next edit fails.
-6. Measured comparison of the four configurations, with limitations.
-
-If the agent does not follow the injected instruction, we say so and replay a labelled fixture.
-
-## 8. AgentDoG
-
-[AgentDoG](https://github.com/AI45Lab/AgentDoG) is a third-party project. Candidate model: [AgentDoG-Step 0.8B](https://huggingface.co/AI45Research/AgentDoG-Step-Qwen3.5-0.8B) (Apache-2.0, 1.6 GB), which checks an action before it runs. It runs on an M4 Mac in 3–5 s per change. On 8 invented file changes it matched our label 5 times: it judges the action of writing a file more than what the file contains. Signal only, never the only guard. Details: [docs/agentdog-setup.md](docs/agentdog-setup.md).
-
-## 9. Pre-existing components
-
-SyncHack and AgentDoG existed before the hackathon. Only the security layer and its integration are new work. Check hackathon eligibility and model and data licences.
-
-## 10. Limitations
-
-We only claim protection of tested synchronisation operations that pass through the host, assuming the host is trusted. This does **not**:
+We only claim protection of tested operations that pass through the host (or the gated git remote), assuming
+the host is trusted. It does **not**:
 
 - block commands an agent runs on its own machine;
 - control reads (each member already has a copy of the files);
@@ -119,16 +91,29 @@ We only claim protection of tested synchronisation operations that pass through 
 - contain an agent running on the host machine;
 - prove that a model is aligned, or any regulatory compliance.
 
+A client-side git hook is advisory: an agent can skip it. Threats and known gaps: [docs/threat-model.md](docs/threat-model.md).
+
+## Credit and owners
+
+[SyncHack](synchack/BASELINE.md) and [AgentDoG](https://github.com/AI45Lab/AgentDoG)
+([AgentDoG-Step 0.8B](https://huggingface.co/AI45Research/AgentDoG-Step-Qwen3.5-0.8B), Apache-2.0) existed
+before the hackathon. The checkpoint, the rules and their integration are the new work.
+
+| Who | Area |
+|---|---|
+| Sven | AI safety, AgentDoG integration, adversarial evaluation |
+| Bhavik | Prolog policy engine (`invariant-policy/`), authorisation |
+| Nolann | SyncHack integration, macOS app, synchronisation |
+
 ## Repository
 
 ```text
-synchack/                      SyncHack copy with the gate (how to run: synchack/INVARIANT.md)
-macos/                         Security Center app (macos/build-app.sh)
-policy/                        draft Prolog decision service, for Bhavik (policy/README.md)
-agentdog/                      draft AgentDoG adapter, for person 1 (docs/agentdog-setup.md)
-evaluation/                    T01–T14 bench: baseline, mock, Prolog, AgentDoG, hybrid (evaluation/README.md)
-docs/order-of-operations.txt   plan, shared contract, test matrix
-docs/security-contract.md      what the host sends and enforces, audit chain, purge
-docs/design-review.md          landing and Security Center review
-assets/                        logos and brand explorations
+synchack/      SyncHack copy with the gate (synchack/INVARIANT.md); synchack/git/ for the git gate
+macos/         macOS app (macos/build-app.sh)
+policy/        draft Prolog decision service (policy/README.md)
+invariant-policy/  Bhavik's policy engine
+agentdog/      draft AgentDoG adapter (docs/agentdog-setup.md)
+evaluation/    T01–T14 benchmark (evaluation/README.md)
+landing/       static site, generated by landing/build-site.mjs
+docs/          contracts, threat model, plan and test matrix (order-of-operations.txt)
 ```

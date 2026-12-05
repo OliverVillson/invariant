@@ -1,6 +1,7 @@
 # The INVARIANT gate in SyncHack
 
 A copy of SyncHack (see `BASELINE.md` for what existed before) with a server-side gate. Node 24+.
+This page covers the SyncHack folder transport; the git and GitHub gate is in `../docs/git.md`.
 
 ## Run
 
@@ -67,7 +68,7 @@ shows whether the decision service is a mock. Quit an older copy of the app befo
 ## Real decision service
 
 `policy/` holds a draft Prolog decision service (to be validated by Bhavik) and `agentdog/` an AgentDoG
-adapter (to be validated by person 1). The host uses whichever service `INVARIANT_DECISION_URL` points at:
+adapter (to be validated by Sven). The host uses whichever service `INVARIANT_DECISION_URL` points at:
 
 ```sh
 (cd ../agentdog && .venv/bin/uvicorn adapter:app --port 8101)
@@ -121,6 +122,7 @@ Mock rules: `admin` writes anywhere, `alice` in `frontend/`, `bob` in `backend/`
   nothing (no detector verdict means review).
 - A test between two physical machines.
 - The Security Center is macOS only.
+- The macOS app's own host uses the local policy above: it runs neither Prolog nor the model.
 
 ## Limits
 
