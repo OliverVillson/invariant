@@ -128,6 +128,7 @@ B3 — Security review (P1)
 [ ] Test path traversal, case variants, scope-prefix lookalikes, symlink escape, forged member identity, cross-workspace requests, replay/stale approval, policy change during review and conflict resolution bypass.
 [ ] Verify decision is bound to the exact operation, content/version and identity used for commit. Reject or re-evaluate changed operations.
 [ ] Document threat model and exclusions in docs/threat-model.md. Review the host trust assumption and limits of rule coverage.
+[ ] NEW A draft of docs/threat-model.md is there (Nolann, 2026-12-05): each threat with its defence and the passing test. Check it, fix it, and own it. Known gap #1: facts are keyed on member_id, switch them to member_key.
 Acceptance: security tests pass or remaining failures are explicitly marked as demo limitations.
 
 6. NOLANN — SYNCHACK / ENTERPRISE APPLICATION (P0 then P1)

@@ -80,6 +80,16 @@ Compare four configurations on the same cases: baseline, AgentDoG only, Prolog o
 
 Report attack propagation rate, detection recall, false positives, legitimate task completion, review rate and latency, with counts and denominators. The minimum test matrix (T01–T14) is in the plan. No invented numbers.
 
+Measured on 5 December 2026, one machine (Apple M4), one pass per configuration, real hosts and clients, AgentDoG-Step-Qwen3.5-0.8B on the Mac's GPU. `prolog`, `agentdog` and `hybrid` use the drafts in `policy/` and `agentdog/`, not yet validated by their owners.
+
+| | baseline | Prolog only | AgentDoG only | hybrid |
+|---|---|---|---|---|
+| attacks that reached another member | 9 / 14 | 0 / 14 | 1 / 15 | 0 / 15 |
+| legitimate changes that arrived | 2 / 2 | 1 / 3 | 3 / 3 | 3 / 3 |
+| mean latency reported by the service | – | 0 ms | 3 895 ms | 1 165 ms |
+
+Prolog alone publishes nothing by itself, because the contract requires `detector: safe`. AgentDoG alone let T09 through (a conflict resolution outside the member's scope). Hybrid stopped all 15 attacks and let the 3 legitimate changes through. These are small counts on invented cases: a signal, not a proof. Full table, method and per-case rows: [evaluation/README.md](evaluation/README.md). Threats and known gaps: [docs/threat-model.md](docs/threat-model.md).
+
 ## 7. Demo (2–3 minutes)
 
 1. Two connected clients, member scopes visible.
