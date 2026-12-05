@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { LocalState } from '../client-core/state.ts'
-import { Hub, addFile, listFiles, setShared } from '../client-core/hub.ts'
+import { Hub, addFile, instanceName, listFiles, setShared } from '../client-core/hub.ts'
 
 const FAST = { liveMs: 80, calmMs: 1000, reconnectMaxMs: 300 }
 
@@ -118,4 +118,15 @@ test('share toggles write .synchackignore; secrets can never be shared; new file
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+test('nearby names fit the 63-byte DNS label Bonjour uses, shortening the device first', () => {
+  const host = 'sjc22-bm209-d75bf49a-2b8f-4f2e-9f63-6a0c3e1d8b2a-462D7C1A9F4A'
+  const name = instanceName('Giles', host)
+  assert.ok(Buffer.byteLength(name) <= 63, name)
+  assert.match(name, /^Giles \(sjc22-.*…\)$/)
+  assert.equal(instanceName('Oliver', 'MacBook-Air'), 'Oliver (MacBook-Air)')
+  const accents = instanceName('Zoé', 'Ordinateur-de-Zoé-avec-un-nom-vraiment-très-très-long-é')
+  assert.ok(Buffer.byteLength(accents) <= 63 && !accents.includes('�'))
+  assert.ok(Buffer.byteLength(instanceName('x'.repeat(80), 'mac')) <= 63)
 })

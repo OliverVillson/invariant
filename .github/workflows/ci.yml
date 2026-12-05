@@ -33,11 +33,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npx tsc --noEmit
-      # Bonjour instance names are capped at 63 bytes. The runner's hostname is about 66 characters, so
-      # "Giles (<hostname>)" reached peers truncated and the invite tests never saw each other.
-      # A real Mac's name is short; give the runner one.
-      - name: Short hostname for Bonjour
-        run: sudo scutil --set HostName ci-mac && sudo hostname ci-mac && hostname
+      # The runner's ~66-character hostname is a real-world test of the 63-byte Bonjour name limit
+      # (client-core/hub.ts instanceName): keep it, do not shorten it here.
       # The facts CLI test drives the Prolog engine; without swipl it skips.
       - name: Install SWI-Prolog
         run: brew install swi-prolog && swipl --version

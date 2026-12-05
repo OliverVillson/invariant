@@ -200,7 +200,7 @@ approval status, and one row per file with its verdict, what decided it and why.
 
 - `.github/workflows/invariant-gate.yml`: the workflow.
 - `synchack/git/action/run.ts`: what the workflow runs; `gate.ts` holds the logic, `gate.test.ts` its tests
-  (`cd synchack && node --test git/action/`).
+  (`cd synchack && node --test "git/action/*.test.ts"`).
 - `synchack/git/invariant-git.ts`: the CLI (`check`, `worktree add`, `hook install`, `facts`);
   `synchack/git/facts.ts` turns members.json into the engine's facts (tests in `synchack/test/git.test.ts`).
 - `policy/service.py` + `invariant-policy/policy/`: the decision service and Bhavik's Prolog engine, run in

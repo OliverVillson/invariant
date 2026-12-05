@@ -262,6 +262,28 @@ function serverLog(file: string) {
   }
 }
 
+const bytes = (t: string) => Buffer.byteLength(t, 'utf8')
+/** Cuts `t` to at most `max` UTF-8 bytes without splitting a character. */
+function cutBytes(t: string, max: number) {
+  let out = ''
+  for (const ch of t) {
+    if (bytes(out + ch) > max) break
+    out += ch
+  }
+  return out
+}
+/**
+ * "user (device)" in at most 63 UTF-8 bytes. Bonjour truncates longer instance names, so a Mac with a long
+ * name would announce one name and look for itself under another. The device name is shortened first.
+ */
+export function instanceName(user: string, device: string, max = 63) {
+  const full = `${user} (${device})`
+  if (bytes(full) <= max) return full
+  const room = max - bytes(`${user} (…)`)
+  if (room >= 4) return `${user} (${cutBytes(device, room)}…)`
+  return cutBytes(full, max)
+}
+
 /** A `dns-sd -B` result: "14:00:23.312  Add  3  14 local.  _synchack._tcp.  Oliver (MacBook-Air)"; before 10:00 the time starts with a space. */
 export const BROWSE_LINE = /^\s*\S+\s+(Add|Rmv)\s+\d+\s+(\d+)\s+\S+\s+_synchack\._tcp\.\s+(.+)$/
 
@@ -547,10 +569,10 @@ export class Hub extends EventEmitter {
     })
   }
 
-  /** How this Mac appears to others nearby. */
+  /** How this Mac appears to others nearby: at most 63 bytes, the DNS label limit Bonjour cuts names at. */
   get me() {
     const { user, deviceName } = this.state.identity()
-    return `${user} (${deviceName})`
+    return instanceName(user, deviceName)
   }
 
   // macOS's own dns-sd tool: announces this Mac and streams others' arrivals and departures.
