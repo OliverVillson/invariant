@@ -40,9 +40,16 @@ It does not:
 
 With `pull_request`, GitHub runs the workflow file and the gate code as they are **in the pull request**,
 so an agent could edit `.github/workflows/invariant-gate.yml` or `synchack/git/` to always pass.
-`pull_request_target` runs both from the base branch. The PR's commits are fetched only as git objects and
-diffed; nothing from the PR is checked out, installed or executed. Keep it that way if you edit the workflow:
-never check out the PR head and run code from it in this job.
+`pull_request_target` runs both from the repository's **default branch**, whatever the PR's base branch is
+(so the gate only exists for a repo once it is on the default branch). The PR's commits are fetched only as
+git objects and diffed; nothing from the PR is checked out, installed or executed. Keep it that way if you
+edit the workflow: never check out the PR head and run code from it in this job. Membership is still read
+from the PR's base branch tip (`--members-rev`).
+
+**Public repositories:** since 2 December 2026 GitHub blocks `pull_request_target` on public repositories
+unless an Actions policy allows it; without one every PR gets a `startup_failure` instead of a verdict
+(tested on a fork). Add a policy (Settings > Actions > Policies) that allows the `pull_request_target`
+event for `.github/workflows/invariant-gate.yml` only. Private repositories are not affected.
 
 ## Setup in 5 steps
 
@@ -92,7 +99,7 @@ Hardening (recommended): an agent with write access can push a branch with its *
 check named `invariant-gate`. Where available, use a ruleset with **Require workflows to pass before
 merging** pointing at `.github/workflows/invariant-gate.yml` on the default branch, so only this workflow
 counts. Put the two secrets in an environment restricted to the default branch if you need to keep them
-away from agents' branches (the push preview run then fails, which is fine).
+away from agents' branches.
 
 ### 4. One worktree per agent
 

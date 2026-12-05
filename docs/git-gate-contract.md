@@ -63,8 +63,9 @@ the owner must approve (via the PR on GitHub, or `invariant-git approve` later; 
 
 ## GitHub: `.github/workflows/invariant-gate.yml` + `synchack/git/action/`
 
-On `pull_request` (and `push` to `agents/**`): checks out with full history, runs `invariant-git check`
-with `--base` = PR base sha, `--head` = PR head sha, `--ref` = head ref, `--pr-author` = PR author.
+On `pull_request_target` only (workflow and gate code come from the default branch; no push trigger, so no
+pushed branch runs gate code with the secrets): checks out with full history, runs `invariant-git check`
+with `--base` = merge base of the PR base sha and head sha, `--members-rev` = PR base sha, `--head` = PR head sha, `--ref` = head ref, `--pr-author` = PR author.
 Decision service URL from the `INVARIANT_DECISION_URL` secret. The job writes a step summary table.
 - `allow` → check passes.
 - `block` → check fails.

@@ -50,7 +50,11 @@ async function main(): Promise<number> {
   const summary = renderSummary(outcome)
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary)
   if (outcome.run.stderr.trim()) say(`invariant-git stderr:\n${outcome.run.stderr.trim()}`)
-  say(summary)
+  // Plain text for the job log (the summary is markdown-escaped for the summary page).
+  const clean = (v: unknown) => String(v ?? '').replace(/[\x00-\x1f\x7f]/g, ' ')
+  say([`INVARIANT gate: ${outcome.pass ? 'passed' : 'failed'} (${clean(outcome.verdict)}): ${clean(outcome.headline)}`,
+    ...(outcome.run.result?.files ?? []).map((f: any) =>
+      `  ${clean(f.verdict).toUpperCase().padEnd(6)} ${clean(f.operation).padEnd(6)} ${clean(f.path)}  ${clean(f.reason)}`)].join('\n'))
   return outcome.pass ? 0 : 1
 }
 
