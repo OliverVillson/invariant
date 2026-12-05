@@ -28,7 +28,7 @@ for (const [locale, copy] of Object.entries(translations)) {
     `<button class="request-row" type="button" data-trace="${group}" data-origin="${member}" data-route="${route}" data-detail="${t(detail)}" aria-pressed="${i === 0}">
       <span><strong>${t(title)}</strong><small>${people[member]}</small></span>
       <span class="request-status ${route}">${t(status)}</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button>`
   ).join('');
   const nav = ['activity', 'workspaces', 'safeguards', 'research'].map((id) => `<a href="#${id}">${t(id)}</a>`).join('');
@@ -78,7 +78,7 @@ for (const [locale, copy] of Object.entries(translations)) {
           <p>${t('lead')}</p>
           <div class="actions">
             <a class="button button-paper" href="#activity">${t('seeMap')} <span aria-hidden="true">↓</span></a>
-            <a class="button button-ghost" href="#download">${t('getMac')} <span aria-hidden="true">↗</span></a>
+            <a class="button button-ghost" href="#download">${t('getMac')} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="opening-foot">

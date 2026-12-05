@@ -44,7 +44,7 @@
           <p>En arbetsyta för ditt team och dess agenter. Ändringar passerar en kontroll innan de når de andra.</p>
           <div class="actions">
             <a class="button button-paper" href="#activity">Utforska kartan <span aria-hidden="true">↓</span></a>
-            <a class="button button-ghost" href="#download">Ladda ned för macOS <span aria-hidden="true">↗</span></a>
+            <a class="button button-ghost" href="#download">Ladda ned för macOS <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="opening-foot">
@@ -97,23 +97,23 @@
           <div class="trace-list"><button class="request-row" type="button" data-trace="request" data-origin="bob" data-route="database" data-detail="Värden läser versionsindexet i SQLite och svarar Bob." aria-pressed="true">
       <span><strong>Läs versionshistorik</strong><small>Bob</small></span>
       <span class="request-status database">Svar mottaget</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="request" data-origin="alice" data-route="store" data-detail="Värden har tagit emot Alices fil. Innehållet väntar fortfarande på ett beslut." aria-pressed="false">
       <span><strong>Ladda upp en fil</strong><small>Alice</small></span>
       <span class="request-status store">Fil mottagen</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="decision" data-origin="bob" data-route="gate" data-detail="Bobs ändring väntar på arbetsytans ansvariga. Övriga medlemmar behåller sin aktuella version." aria-pressed="false">
       <span><strong>Ändring väntar på granskning</strong><small>Bob</small></span>
       <span class="request-status gate">Väntar</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="decision" data-origin="alice" data-route="published" data-detail="Alices ändring har godkänts. Versionen har registrerats och medlemmarna kan ta emot den." aria-pressed="false">
       <span><strong>Publicerad ändring</strong><small>Alice</small></span>
       <span class="request-status published">Publicerad</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="decision" data-origin="sven" data-route="blocked" data-detail="Kontrollen blockerade Svens ändring. Övriga medlemmar behåller den senast godkända versionen." aria-pressed="false">
       <span><strong>Blockerad ändring</strong><small>Sven</small></span>
       <span class="request-status blocked">Blockerad</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button></div>
           <p class="trace-empty" hidden>Inga begäranden matchar urvalet.</p>
         </div>
@@ -200,7 +200,7 @@
           <a class="text-link" href="identite-sv.html">Utforska den visuella identiteten <span aria-hidden="true">↗</span></a>
         </div>
         <div class="research-details">
-          <details open><summary>Det här fungerar i dag<span aria-hidden="true"></span></summary><p>Appen skapar och ansluter till SyncHack-arbetsytor via TLS. Den ansvariga kan följa begäranden, granska föreslagna ändringar och pausa skrivningar.</p></details><details ><summary>Det här undersöker vi<span aria-hidden="true"></span></summary><p>Projektet planerar att kombinera Prolog-regler med riskbedömning från AgentDoG. Integrationerna är ännu planerade.</p></details><details ><summary>Kontrollens räckvidd<span aria-hidden="true"></span></summary><p>Kontrollen omfattar ändringar som passerar värden. Direkt NAS-åtkomst styrs av serverns behörigheter. Appen förutsätter en betrodd värd.</p></details>
+          <details open><summary>Det här fungerar i dag<span aria-hidden="true"></span></summary><p>Appen skapar och ansluter till SyncHack-arbetsytor via TLS. Den ansvariga kan följa begäranden, granska föreslagna ändringar och pausa skrivningar.</p></details><details ><summary>Det här undersöker vi<span aria-hidden="true"></span></summary><p>Utkast till Prolog-regler och en riskbedömning med AgentDoG körs lokalt på testdata. De måste valideras innan appen slår på dem.</p></details><details ><summary>Kontrollens räckvidd<span aria-hidden="true"></span></summary><p>Kontrollen omfattar ändringar som passerar värden. Direkt NAS-åtkomst styrs av serverns behörigheter. Appen förutsätter en betrodd värd.</p></details>
         </div>
       </div>
     </section>

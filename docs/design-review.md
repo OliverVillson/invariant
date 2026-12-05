@@ -8,6 +8,11 @@ Fait avec le skill de design `impeccable` (critique puis finition) et son détec
 
 Ce qui a été revu :
 
+- **`landing/` actuelle : la version INVARIANT de Codex**, copiée du dossier vivant à 08:20 (commit « Landing:
+  INVARIANT UI as found… »), critiquée et corrigée : section « Landing INVARIANT » juste en dessous, captures
+  `v2-before/` et `v2-after/`. C'est celle-là qui compte.
+- Plus bas, la revue de l'ancienne landing « My Quest » (état de 03:05), gardée pour l'historique.
+
 - `landing/` : la landing « My Quest » de `~/Coding/INVARIANT/landing/` (absente de git) dans son état de
   03:05. Le commit « Landing "My Quest" as found… » la garde telle quelle ; le commit suivant ne contient que
   mes corrections.
@@ -20,7 +25,63 @@ Ce qui a été revu :
   `WorkspaceSetup` et `WorkspaceReviewView` pas encore écrits), donc je n'ai pas pu l'évaluer ni le reprendre.
   Je n'ai touché qu'à `ActivityView.swift` et `DecisionDetail.swift`, que Codex ne modifiait pas.
 
-## Landing
+## Landing INVARIANT (version Codex, copiée à 08:20)
+
+Revue sur la page servie en local (port 18310), desktop 1440 × 900 et mobile 375 × 812, en français ; `en.html`
+et `sv.html` sont générés par le même `build-site.mjs`.
+
+### Ce qui marche
+
+- **Fidèle à la charte v2** : encre `#101420`, porcelaine `#F5F2EA`, cobalt `#2448DB`, Space Grotesk auto-hébergée,
+  le signe `[ ]` partout (logo, nœud « Contrôle », film). La page a enfin une identité, au lieu de « My Quest ».
+- **L'ouverture** : une phrase qui dit le produit (« Le travail circule. Tu gardes la main. »), l'image de la
+  vague derrière, deux actions claires.
+- **La carte interactive** est la bonne idée : on clique une demande et on voit son trajet membre → hôte →
+  contrôle → stockage. Elle dit honnêtement que les noms sont fictifs.
+- **Honnêteté** : « Ce qui fonctionne aujourd'hui / ce qui est à l'étude / périmètre du contrôle », et
+  « Build de développement signé localement, sans notarisation Apple ».
+- Bases solides : lien d'évitement, `focus-visible`, pause des animations, `prefers-reduced-motion`, trois langues
+  avec `hreflang`, aucune police ou image chargée depuis un tiers.
+
+### Ce qui fait « ok sans plus », et pourquoi
+
+1. **La carte disait le contraire du produit.** Sur desktop, la ligne bleue de « Lecture de l'historique »
+   (Bob lit, rien n'est écrit) passait au ras du nœud « Contrôle » : on croyait qu'une lecture passe par le
+   contrôle. Le tracé allait bien de l'hôte à la base, mais la base était trop près du nœud. Sur une page dont
+   le sujet est « qu'est-ce qui passe par le contrôle », c'est l'erreur la plus coûteuse.
+2. **L'illustration du contrôle ressemblait à une capture collée** : le SVG a son propre fond bleu
+   rectangulaire, qui se découpait net sur le dégradé de la bande ; sur mobile, le calque du dessous dépassait
+   en bloc sombre sous l'image.
+3. **Flèches qui mentent** : « Télécharger pour macOS » (ouverture) portait ↗ (lien externe) alors qu'il
+   descend dans la page ; chaque ligne du journal portait ↗ alors qu'elle ne fait que sélectionner un trajet.
+4. **Texte périmé** : « Ce qui est à l'étude » disait que Prolog et AgentDoG « restent à réaliser ». Des
+   brouillons tournent maintenant en local (`policy/`, `agentdog/`, banc dans `evaluation/`), non validés.
+5. **« Le contrôle est avant le partage. »** sonne comme une traduction ; « passe avant » est du français.
+6. **Mobile** : les deux boutons de l'ouverture avaient deux largeurs différentes, empilés en escalier.
+7. Non corrigé, à décider en équipe : la section « L'identité en mouvement » (le film) parle de la marque
+   plutôt que du produit et coupe le fil entre « Contrôle » et « Recherche » ; le lien « Compte web » est très
+   visible dans l'en-tête alors que le compte web ne donne accès à aucun espace (le pied de page l'explique).
+   Le ZIP de `downloads/` n'est pas dans git (44 Mo, ignoré) : le bouton de téléchargement ne marche que
+   dans le dossier vivant.
+
+### Corrections appliquées, par impact
+
+| # | Correction | Fichier |
+|---|---|---|
+| 1 | Base de données et stockage écartés du nœud « Contrôle » (`gap` 52 px → 76–128 px) : une lecture contourne visiblement le contrôle, une écriture le traverse | `invariant.css` |
+| 2 | Bords de l'illustration fondus dans la bande (masque en dégradé sur les quatre bords), calque arrière masqué sur mobile | `invariant.css` |
+| 3 | « Télécharger pour macOS » : ↗ → ↓ ; lignes du journal : → qui n'apparaît qu'au survol ou sur la ligne choisie | `build-site.mjs`, `invariant.css` |
+| 4 | « Ce qui est à l'étude » mis à jour en FR, EN et SV : brouillons qui tournent en local sur des données d'essai, à valider | `site-copy.mjs` |
+| 5 | « Le contrôle passe avant le partage. » | `site-copy.mjs` |
+| 6 | Mobile : boutons d'ouverture en pleine largeur, ligne de version plus petite | `invariant.css` |
+| 7 | Barre de défilement et curseur de saisie aux couleurs de la charte, soulignés plus fins | `invariant.css` |
+
+Les pages `index.html`, `en.html`, `sv.html` sont régénérées par `node build-site.mjs` : ne pas les éditer
+à la main. Vérifié après coup : pas de débordement horizontal à 375 px, la carte se redessine au
+redimensionnement. Pour voir mes changements seuls :
+`git log -1 --grep "Design: INVARIANT landing" -p -- landing`.
+
+## Landing « My Quest » (ancienne version, 03:05)
 
 ### Ce qui marche
 
@@ -139,8 +200,8 @@ la démo : les 7 vérifications de `demo.sh play` passent, et le journal affiche
 
 ## Pour fusionner avec le travail de Codex
 
-- Landing : ne pas fusionner `landing/` par-dessus la nouvelle version de Codex. Garder la sienne, et
-  reprendre à la main ce qui s'applique encore (liste « Corrections appliquées » ci-dessus). Mes changements
-  sont visibles avec `git log -1 --grep "Design: landing review" -p -- landing`.
+- Landing : `landing/` contient maintenant la version de Codex (08:20) plus mes corrections. Si Codex a encore
+  changé le dossier vivant depuis 08:20, reprendre mes corrections à la main sur sa dernière version :
+  `git log -1 --grep "Design: INVARIANT landing" -p -- landing` (7 petits changements, tableau ci-dessus).
 - App : `ActivityView.swift` et `DecisionDetail.swift` seulement. Si la nouvelle `WorkspaceReviewView` de
   Codex réutilise `DecisionDetail`, elle profitera du diff coloré.

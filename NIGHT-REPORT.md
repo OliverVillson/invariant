@@ -7,7 +7,7 @@ brouillons, avec en tête « Brouillon proposé par Nolann, à valider par … �
 
 | Tâche | Résultat | Commit |
 |---|---|---|
-| 1. Design | `docs/design-review.md` + captures avant/après. Landing : corrections CSS/JS. App macOS : membre et heure dans chaque ligne, diff coloré, badge lisible ; `Host.swift` et `DecisionEvent.swift` intacts, l'app compile et marche sur la démo | `51da983`, `7b38019` |
+| 1. Design | `docs/design-review.md` + captures avant/après. **Landing INVARIANT (version Codex copiée à 08:20)** : critique, 7 corrections (la carte ne fait plus croire qu'une lecture passe par le contrôle, illustration fondue, flèches, texte périmé sur Prolog/AgentDoG, mobile), FR/EN/SV régénérés. App macOS : membre et heure dans chaque ligne, diff coloré, badge lisible ; `Host.swift` et `DecisionEvent.swift` intacts, l'app compile et marche sur la démo | `f438cc9` + suivant ; app `7b38019` |
 | 2. Pour Bhavik | `policy/` : règles SWI-Prolog (25 tests plunit), API FastAPI `/v1/decisions`, `/healthz`, `/v1/scopes`. Chemins passés en données JSON, jamais collés dans une requête. `invariant:check-service` : aucun ÉCHEC | `71bad00` |
 | 3. Pour la personne 1 | `agentdog/` : modèle téléchargé (Apache-2.0, 1,6 Go), exemple officiel lancé (4,9 s sur M4), 8 diffs inventés : 5 conformes. Adaptateur `/v1/assess` → safe/risky/unknown. Détails : `docs/agentdog-setup.md` | `645b376` |
 | 5. Notre partie | `member_key` attribué par l'hôte ; chaîne de hachage sur le journal + `npm run invariant:verify-audit` ; purge du contenu refusé après 7 jours, jamais d'un contenu publié. 111 tests sur 111 | `a2af69b` |
@@ -30,8 +30,8 @@ brouillons, avec en tête « Brouillon proposé par Nolann, à valider par … �
 ### Ce qui s'est passé pendant la nuit
 
 - Vers 7 h 40, Codex a remplacé la landing du dossier partagé (nouvelle identité INVARIANT) et a commencé à
-  changer l'app macOS. Mes corrections de landing portent sur l'ancienne version « My Quest » : ce sont des
-  retours, pas un patch à fusionner tel quel (voir `docs/design-review.md`). La version Swift vivante de Codex ne
+  changer l'app macOS. J'ai d'abord corrigé l'ancienne « My Quest », puis copié la nouvelle version à 08:20
+  et appliqué les corrections dessus : c'est elle qui est dans `landing/` (voir `docs/design-review.md`). La version Swift vivante de Codex ne
   compilait pas à ce moment-là ; mes changements portent sur la version du dépôt.
 - `GET /members` ne renvoie pas `member_key` aux clients : seul l'hôte le connaît et l'envoie au service.
 

@@ -44,7 +44,7 @@
           <p>A workspace for your team and its agents. Changes pass through a checkpoint before they reach everyone else.</p>
           <div class="actions">
             <a class="button button-paper" href="#activity">Explore the map <span aria-hidden="true">↓</span></a>
-            <a class="button button-ghost" href="#download">Download for macOS <span aria-hidden="true">↗</span></a>
+            <a class="button button-ghost" href="#download">Download for macOS <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="opening-foot">
@@ -97,23 +97,23 @@
           <div class="trace-list"><button class="request-row" type="button" data-trace="request" data-origin="bob" data-route="database" data-detail="The host reads the version index in SQLite and responds to Bob." aria-pressed="true">
       <span><strong>Read version history</strong><small>Bob</small></span>
       <span class="request-status database">Response received</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="request" data-origin="alice" data-route="store" data-detail="The host has received Alice’s file. Its contents are still awaiting a decision." aria-pressed="false">
       <span><strong>Upload a file</strong><small>Alice</small></span>
       <span class="request-status store">File received</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="decision" data-origin="bob" data-route="gate" data-detail="Bob’s change is waiting for the workspace owner. Other members keep their current version." aria-pressed="false">
       <span><strong>Change awaiting review</strong><small>Bob</small></span>
       <span class="request-status gate">Awaiting review</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="decision" data-origin="alice" data-route="published" data-detail="Alice’s change was approved. The version is recorded and members can receive it." aria-pressed="false">
       <span><strong>Published change</strong><small>Alice</small></span>
       <span class="request-status published">Published</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button><button class="request-row" type="button" data-trace="decision" data-origin="sven" data-route="blocked" data-detail="The checkpoint blocked Sven’s change. Other members keep the last approved version." aria-pressed="false">
       <span><strong>Blocked change</strong><small>Sven</small></span>
       <span class="request-status blocked">Blocked</span>
-      <span class="trace-arrow" aria-hidden="true">↗</span>
+      <span class="trace-arrow" aria-hidden="true">→</span>
     </button></div>
           <p class="trace-empty" hidden>No requests match this selection.</p>
         </div>
@@ -200,7 +200,7 @@
           <a class="text-link" href="identite-en.html">Explore the visual identity <span aria-hidden="true">↗</span></a>
         </div>
         <div class="research-details">
-          <details open><summary>What works today<span aria-hidden="true"></span></summary><p>The app creates and joins SyncHack workspaces over TLS. Owners can follow requests, review proposed changes and pause writes.</p></details><details ><summary>What we are exploring<span aria-hidden="true"></span></summary><p>The project plans to combine Prolog rules with AgentDoG risk assessment. These integrations are still planned.</p></details><details ><summary>Scope of the checkpoint<span aria-hidden="true"></span></summary><p>The checkpoint covers changes sent through the host. Direct NAS access uses the server’s own permissions. The app assumes a trusted host.</p></details>
+          <details open><summary>What works today<span aria-hidden="true"></span></summary><p>The app creates and joins SyncHack workspaces over TLS. Owners can follow requests, review proposed changes and pause writes.</p></details><details ><summary>What we are exploring<span aria-hidden="true"></span></summary><p>Draft Prolog rules and an AgentDoG risk assessment run locally on test data. They still have to be validated before the app turns them on.</p></details><details ><summary>Scope of the checkpoint<span aria-hidden="true"></span></summary><p>The checkpoint covers changes sent through the host. Direct NAS access uses the server’s own permissions. The app assumes a trusted host.</p></details>
         </div>
       </div>
     </section>
