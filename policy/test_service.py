@@ -1,6 +1,10 @@
-"""Decision API tests on the demo facts, with a stand-in detector.  .venv/bin/python test_service.py"""
+"""Decision API tests on the draft engine (prolog/policy.pl) and its demo facts, with a stand-in detector.
+.venv/bin/python test_service.py      (Bhavik's engine: test_bhavik.py)"""
 
+import os
 import uuid
+
+os.environ["INVARIANT_ENGINE"] = "draft"
 
 from fastapi.testclient import TestClient
 

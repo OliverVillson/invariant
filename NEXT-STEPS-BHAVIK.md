@@ -68,3 +68,10 @@ Every line must say OK.
 ## Log
 
 - 2026-12-05 Nolann: file created.
+- 2026-12-05 Nolann: your engine (`invariant-policy/`) now runs behind `policy/service.py` by default; tests:
+  your 50 + 10 pass, `policy/test_bhavik.py` passes, `invariant:check-service` all OK. How requests are
+  translated for your engine: `policy/README.md`, section "Moteur". Demo facts in your format:
+  `policy/prolog/facts/demo-bhavik.pl`. For step 2, `INVARIANT_AGENT_FIELD=member_key` already sends the host's
+  `mk_…` id as `agent`: only the facts need the keys. Your `INTERFACE.md` waits for "Sven's canonicalizer": the
+  host gate does that job (it refuses `..`, symlinks out and ambiguous paths before asking you), so
+  `symlink` and `ambiguous` always arrive `false`.

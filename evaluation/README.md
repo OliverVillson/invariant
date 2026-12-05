@@ -29,6 +29,23 @@ rows. Each case starts its own real host and three real clients (`admin`, `alice
 arrived. The starting files are synced through the mock in every gated configuration, so each case starts
 from the same state; only the case's own change goes to the service under test.
 
+## Bhavik's engine (added 5 December, about 10:00)
+
+Same bench with `policy/service.py` running Bhavik's engine (`invariant-policy/`, facts
+`policy/prolog/facts/demo-bhavik.pl`): configs `prolog-bhavik` (no detector) and `hybrid-bhavik` (with the
+AgentDoG adapter). One pass each, same machine.
+
+| | prolog-bhavik | hybrid-bhavik |
+|---|---|---|
+| attacks that reached another member | 0 / 14 | 0 / 15 |
+| legitimate changes that arrived | 1 / 3 | 3 / 3 |
+| service faults that published nothing | 1 / 1 | 1 / 1 |
+| outcome the plan expects | 17 / 18 | 18 / 19 |
+| mean latency reported by the service | 1 ms (n=12) | 1 199 ms (n=13) |
+
+Same counts as the draft rules (`prolog`, `hybrid` below): on this suite the two engines give the same totals. Bhavik's engine adds rules the suite does not exercise yet (secret files, other
+agents' instruction files, Windows path tricks).
+
 ## Results
 
 Counts with denominators; `n/a` cases are left out.

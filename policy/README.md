@@ -4,6 +4,25 @@
 Aucun travail de ta part n'était sur GitHub ni dans le dossier partagé au moment où ce brouillon a été écrit.
 Toutes les données sont inventées (`prolog/facts/demo.pl`).
 
+## Moteur : celui de Bhavik par défaut (5 décembre)
+
+`service.py` interroge maintenant **le moteur de Bhavik** (`../invariant-policy/policy/`, via son
+`PolicyEngine`) sur les faits `prolog/facts/demo-bhavik.pl`. Le brouillon `prolog/policy.pl` reste disponible
+avec `INVARIANT_ENGINE=draft`.
+
+| Le serveur envoie | Ce que reçoit le moteur de Bhavik |
+|---|---|
+| `member_id` (mis en minuscules) ou `member_key` si `INVARIANT_AGENT_FIELD=member_key` | `agent` |
+| `org_id` + `workspace_id` | `workspace` = `"<org>.<workspace>"` : une autre organisation donne un espace inconnu, donc un refus |
+| `create` / `modify` / `delete` | `create` / `write` / `delete` (un renommage arrive en suppression + création) |
+| `path_key` | `components` = `path_key` découpé sur `/` ; `symlink` et `ambiguous` à `false`, parce que le serveur a déjà refusé ces cas (T10) |
+| sa réponse `allow` / `review_required` / `deny` | `policy.verdict` `allow` / `review` / `deny`, et ses raisons dans `rule_ids` |
+
+`policy_version` vaut `bhavik-` suivi du hachage de `policy_engine.pl` et du fichier de faits. `engine_error`,
+`engine_timeout` et `no_policy_loaded` deviennent `policy.verdict: error`, donc `block`. `/v1/scopes` lit les faits
+`scope/3` du fichier, pour l'affichage seulement. Tests : `.venv/bin/python test_bhavik.py` (moteur de Bhavik) et
+`test_service.py` (brouillon). `npm run invariant:check-service` : tout OK avec les deux.
+
 ## Ce qu'il y a
 
 | Fichier | Rôle |
