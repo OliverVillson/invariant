@@ -37,6 +37,21 @@ jobs:
         working-directory: synchack
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # ---- TRIAL ONLY (fork OliverVillson/invariant, branch invariant-trial). Never merge this step upstream:
+      # it runs the MOCK decision service on the runner so the secret INVARIANT_DECISION_URL can point at
+      # http://127.0.0.1:8102. Code comes from the base branch checkout, as for the gate itself.
+      - name: TRIAL ONLY - start the mock decision service
+        working-directory: synchack
+        run: |
+          nohup node server/invariant-mock.ts > "$RUNNER_TEMP/invariant-mock.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8102/healthz; then echo; exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/invariant-mock.log"
+          exit 1
+      # ---- end TRIAL ONLY
+
       # No ${{ }} in run: everything reaches the script through env and the event file GitHub writes.
       - name: Run the INVARIANT gate
         working-directory: synchack
@@ -45,3 +60,8 @@ jobs:
           INVARIANT_API_TOKEN: ${{ secrets.INVARIANT_API_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node git/action/run.ts
+
+      # ---- TRIAL ONLY: show what the mock was asked and answered.
+      - name: TRIAL ONLY - mock decision log
+        if: always()
+        run: cat "$RUNNER_TEMP/invariant-mock.log" || true
