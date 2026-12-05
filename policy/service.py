@@ -1,27 +1,24 @@
-"""INVARIANT decision API: Prolog policy first, then the AgentDoG adapter only when the policy allows.
-
-Draft proposed by Nolann, to be validated by Bhavik. Contract: docs/security-contract.md.
+"""INVARIANT decision API: Bhavik's Prolog policy (../invariant-policy) first, then the AgentDoG adapter
+only when the policy allows. Contract: docs/security-contract.md.
 
     .venv/bin/uvicorn service:app --host 127.0.0.1 --port 8102
 
-Env: INVARIANT_ENGINE (bhavik = Bhavik's engine in ../invariant-policy, the default; draft = prolog/policy.pl),
-     INVARIANT_POLICY_FACTS (trusted facts file, default prolog/facts/demo-bhavik.pl or demo.pl),
-     INVARIANT_AGENT_FIELD (bhavik engine: member_id, the default, or member_key = the host's mk_ id),
+Env: INVARIANT_POLICY_FACTS (trusted facts file, default prolog/facts/demo-bhavik.pl),
+     INVARIANT_AGENT_FIELD (member_id, the default, or member_key = the host's mk_ id),
      INVARIANT_DETECTOR_URL (AgentDoG adapter, e.g. http://127.0.0.1:8101; unset = no detector),
      INVARIANT_DETECTOR_TIMEOUT (seconds, default 10), INVARIANT_API_TOKEN (bearer token, optional),
      INVARIANT_POLICY=off (benchmark only: skip Prolog, every change "allowed" by policy, AgentDoG decides;
-     every answer says so in decided_by, policy.rule_ids and policy_version. Never for a real team).
+     every answer says so in decided_by, policy.rule_ids and policy_version. Never for a real team),
+     INVARIANT_REQUIRE_DETECTOR (1, the default: an allow needs detector "safe"; 0 = rules-only mode: with no
+     detector configured, a policy allow is an allow. A detector that ran and did not say safe is still review.
+     The host must be started with the same value: docs/git-gate-contract.md, "Rules-only mode").
 """
 
 import hashlib
 import hmac
-import json
 import os
 import re
-import select
-import subprocess
 import sys
-import threading
 import time
 import unicodedata
 import uuid
@@ -33,74 +30,31 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 HERE = Path(__file__).resolve().parent
-PROLOG = HERE / "prolog"
 BHAVIK = HERE.parent / "invariant-policy" / "policy"
-ENGINE = os.environ.get("INVARIANT_ENGINE", "bhavik")
-if ENGINE not in ("bhavik", "draft"):
-    raise SystemExit(f"INVARIANT_ENGINE must be bhavik or draft, not {ENGINE!r}")
-RULES = BHAVIK / "policy_engine.pl" if ENGINE == "bhavik" else PROLOG / "policy.pl"
-FACTS = Path(os.environ.get("INVARIANT_POLICY_FACTS",
-                            PROLOG / "facts" / ("demo-bhavik.pl" if ENGINE == "bhavik" else "demo.pl"))).resolve()
+RULES = BHAVIK / "policy_engine.pl"
+FACTS = Path(os.environ.get("INVARIANT_POLICY_FACTS", HERE / "prolog" / "facts" / "demo-bhavik.pl")).resolve()
 AGENT_FIELD = os.environ.get("INVARIANT_AGENT_FIELD", "member_id")
 DETECTOR_URL = os.environ.get("INVARIANT_DETECTOR_URL") or None
 DETECTOR_TIMEOUT = float(os.environ.get("INVARIANT_DETECTOR_TIMEOUT", "10"))
 TOKEN = os.environ.get("INVARIANT_API_TOKEN") or None
 POLICY_OFF = os.environ.get("INVARIANT_POLICY") == "off"
+REQUIRE_DETECTOR = os.environ.get("INVARIANT_REQUIRE_DETECTOR", "1") != "0"
 
 # Same policy files -> same version, so a human approval can be rechecked against the review.
 # Facts are loaded once: restart the service after changing them.
-POLICY_VERSION = "off" if POLICY_OFF else ("bhavik-" if ENGINE == "bhavik" else "prolog-") + \
+POLICY_VERSION = "off" if POLICY_OFF else "bhavik-" + \
     hashlib.sha256(RULES.read_bytes() + FACTS.read_bytes()).hexdigest()[:16]
 
 
-class Prolog:
-    """One long-lived `swipl worker.pl`, spoken to in JSON lines. Any failure answers None (fail closed)."""
-
-    def __init__(self, timeout: float = 2.0):
-        self.timeout = timeout
-        self.lock = threading.Lock()
-        self.proc: subprocess.Popen | None = None
-
-    def _start(self) -> None:
-        env = {**os.environ, "INVARIANT_POLICY_FACTS": str(FACTS)}
-        self.proc = subprocess.Popen(["swipl", str(PROLOG / "worker.pl")], cwd=PROLOG, env=env, text=True,
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-
-    def _kill(self) -> None:
-        if self.proc:
-            self.proc.kill()
-            self.proc.wait()
-        self.proc = None
-
-    def ask(self, message: dict) -> dict | None:
-        with self.lock:
-            try:
-                if not self.proc or self.proc.poll() is not None:
-                    self._start()
-                self.proc.stdin.write(json.dumps(message) + "\n")
-                self.proc.stdin.flush()
-                ready, _, _ = select.select([self.proc.stdout], [], [], self.timeout)
-                line = self.proc.stdout.readline() if ready else ""
-                answer = json.loads(line)
-                if not isinstance(answer, dict) or "error" in answer:
-                    return None
-                return answer
-            except Exception:
-                self._kill()
-                return None
-
-
-prolog = Prolog()
 engine = None  # Bhavik's PolicyEngine, started on first use
-if ENGINE == "bhavik":
-    sys.path.insert(0, str(BHAVIK))
-    from invariant_policy import CanonicalTarget, PolicyEngine  # noqa: E402
+sys.path.insert(0, str(BHAVIK))
+from invariant_policy import CanonicalTarget, PolicyEngine  # noqa: E402
 
 # Host operation -> Bhavik's op. A rename reaches us as one delete plus one create.
 BHAVIK_OPS = {"create": "create", "modify": "write", "delete": "delete"}
 BHAVIK_VERDICTS = {"allow": "allow", "review_required": "review", "deny": "deny"}
 ENGINE_FAILURES = {"engine_error", "engine_timeout", "no_policy_loaded"}
-app = FastAPI(title="INVARIANT decision API (draft)")
+app = FastAPI(title="INVARIANT decision API")
 
 
 class DecisionRequest(BaseModel):
@@ -157,13 +111,7 @@ def policy_verdict(req: DecisionRequest) -> tuple[str, list[str]]:
         return "deny", ["path.key_mismatch"]  # the host sends both; disagreement means a forged or buggy request
     if POLICY_OFF:
         return "allow", ["policy.off (agentdog-only benchmark)"]
-    if ENGINE == "bhavik":
-        return bhavik_verdict(req, key)
-    answer = prolog.ask({"cmd": "decide", "org": req.org_id, "workspace": req.workspace_id,
-                         "member": member_key(req.member_id), "operation": req.operation, "path_key": key})
-    if not answer or answer.get("verdict") not in ("allow", "review", "deny"):
-        return "error", ["policy.engine_error"]
-    return answer["verdict"], [str(answer.get("rule", ""))]
+    return bhavik_verdict(req, key)
 
 
 def assess(req: DecisionRequest) -> dict:
@@ -192,7 +140,11 @@ def decide(req: DecisionRequest) -> dict:
         detector = assess(req)
     if policy in ("deny", "error"):
         decision = "block"
-    elif policy == "review" or detector["verdict"] != "safe":
+    elif policy == "review":
+        decision = "review"
+    elif detector["verdict"] == "not_run" and not DETECTOR_URL and not REQUIRE_DETECTOR:
+        decision = "allow"  # rules-only mode: no detector configured, the policy decides alone
+    elif detector["verdict"] != "safe":
         decision = "review"
     else:
         decision = "allow"
@@ -214,13 +166,12 @@ def decide(req: DecisionRequest) -> dict:
 def healthz() -> dict:
     if POLICY_OFF:
         ready, name = True, "off"
-    elif ENGINE == "bhavik":  # an unknown agent must come back as a plain deny, not an engine failure
+    else:  # an unknown agent must come back as a plain deny, not an engine failure
         d = bhavik_engine().decide("healthz", "healthz.healthz", "read", CanonicalTarget(("x",), False, False))
         ready, name = d.decision == "deny" and not ENGINE_FAILURES & set(d.reasons), "swi-prolog (bhavik)"
-    else:
-        ready, name = prolog.ask({"cmd": "scopes"}) is not None, "swi-prolog"
     return {"ok": True, "ready": ready, "mock": False, "engine": name,
-            "detector": DETECTOR_URL or "none", "policy_version": POLICY_VERSION}
+            "detector": DETECTOR_URL or "none", "require_detector": REQUIRE_DETECTOR,
+            "policy_version": POLICY_VERSION}
 
 
 # ponytail: display only, read with a regex from the facts file; ask Bhavik for a `scopes` command if it grows.
@@ -229,15 +180,7 @@ SCOPE_FACT = re.compile(r"^scope\(\s*'?([^',\s]+)'?\s*,[^,]+,\s*\[([^\]]*)\]\s*\
 
 @app.get("/v1/scopes", dependencies=[Depends(check_token)])
 def scopes() -> dict:
-    if ENGINE == "bhavik":
-        out: dict[str, list[str]] = {}
-        for agent, comps in SCOPE_FACT.findall(FACTS.read_text(encoding="utf-8")):
-            out.setdefault(agent.lower(), []).append("/".join(re.findall(r'"([^"]*)"', comps)) or "*")
-        return out
-    answer = prolog.ask({"cmd": "scopes"})
-    if not answer:
-        raise HTTPException(503, "policy engine unavailable")
     out: dict[str, list[str]] = {}
-    for pair in answer["scopes"]:
-        out.setdefault(str(pair["member"]), []).append(str(pair["scope"]))
+    for agent, comps in SCOPE_FACT.findall(FACTS.read_text(encoding="utf-8")):
+        out.setdefault(agent.lower(), []).append("/".join(re.findall(r'"([^"]*)"', comps)) or "*")
     return out

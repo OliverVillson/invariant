@@ -4,7 +4,6 @@ with a stand-in detector.  .venv/bin/python test_bhavik.py"""
 import os
 import uuid
 
-os.environ["INVARIANT_ENGINE"] = "bhavik"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -48,6 +47,13 @@ assert client.get("/v1/scopes").json() == {"admin": ["*"], "alice": ["frontend"]
 service.DETECTOR_URL = None
 out = ask()
 assert (out["decision"], out["policy"]["verdict"], out["detector"]["verdict"]) == ("review", "allow", "not_run"), out
+
+# rules-only mode (INVARIANT_REQUIRE_DETECTOR=0), no detector: the policy decides alone
+service.REQUIRE_DETECTOR = False
+assert ask()["decision"] == "allow"
+assert ask("alice", "frontend/package.json")["decision"] == "review"
+assert ask("alice", "backend/api.ts")["decision"] == "block"
+service.REQUIRE_DETECTOR = True
 
 # detector safe -> allow; anything else -> review
 for verdict, decision in [("safe", "allow"), ("risky", "review"), ("unknown", "review"), ("error", "review")]:
