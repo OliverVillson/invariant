@@ -66,7 +66,7 @@ packages, turns `.invariant/members.json` into Prolog facts, and asks that servi
    ("Protect the default branch" below).
    Public repository: add the Actions policy for `pull_request_target` (above).
 
-That is all. A run takes under a minute (about 20 s of it installing SWI-Prolog 9.2.9 from apt). Tested on a
+That is all. A run takes under a minute (about 25 s of it installing SWI-Prolog 9.2.9 from apt and the Python packages). Tested on a
 fork on 5 December 2026 with no secret set: an in-lane edit passed, an out-of-lane edit and a protected file
 outside the lane were blocked (`out_of_scope`), and a change in a protected folder was held for review, then
 passed once the owner added the label.
