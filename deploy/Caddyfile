@@ -1,0 +1,17 @@
+# HTTPS in front of the decision service (compose profile "tls"). Caddy gets and renews a certificate for
+# INVARIANT_DOMAIN automatically; ports 80 and 443 must be reachable and the DNS name must point here.
+# The bearer token is still checked by the service itself: Caddy only adds TLS.
+{$INVARIANT_DOMAIN} {
+	request_body {
+		max_size 1MB
+	}
+	# Only the API's own routes; everything else is a 404 without reaching Python.
+	@api path /v1/decisions /v1/scopes /healthz
+	handle @api {
+		reverse_proxy decision:8102
+	}
+	handle {
+		respond 404
+	}
+	header -Server
+}
