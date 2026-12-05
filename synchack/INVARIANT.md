@@ -76,6 +76,20 @@ the experimental AgentDoG adapter. The host uses whichever service `INVARIANT_DE
 npm run invariant:check-service http://127.0.0.1:8102
 ```
 
+Lanes are written the same way as for git, in a members file (schema in `docs/git-gate-contract.md`: per
+member `paths`, top-level `protected` and `deny`). Member names are the names people joined with. Keep the file
+on the host, outside the shared folder, and turn it into facts for the service:
+
+```sh
+npm run invariant:git -- facts --members ~/invariant-members.json --workspace <project name> \
+  --root <project folder on the host> --out ~/invariant-facts.pl
+(cd ../policy && INVARIANT_POLICY_FACTS=~/invariant-facts.pl INVARIANT_REQUIRE_DETECTOR=0 .venv/bin/uvicorn service:app --port 8102)
+```
+
+Run the host with `INVARIANT_REQUIRE_DETECTOR=0` too for rules-only mode (what a lane allows is published,
+protected paths wait for the owner); without it every allowed change waits. Facts load at start: restart the
+service after editing the file.
+
 Setup and limits: `policy/README.md`, `docs/agentdog-setup.md`.
 
 ## Audit log and refused content

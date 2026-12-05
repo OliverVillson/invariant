@@ -8,6 +8,7 @@
 //   invariant-git worktree add <member> [--repo <dir>] [--path <dir>]
 //   invariant-git hook install --repo <dir> [--server] [--decision-url <url>] [--force]
 //   invariant-git facts --repo <dir> --rev <sha> [--out <file>]
+//   invariant-git facts --members <file> --workspace <project> --root <dir> [--out <file>]   (SyncHack host)
 //     Prolog facts for the decision service from members.json at a trusted commit (paths, protected, deny).
 
 import { execFileSync } from 'node:child_process'
@@ -440,6 +441,15 @@ export function factsAt(repo: string, rev: string, out?: string) {
   return membersToFacts(readMembers(dir, sha), { org: orgId(), workspace: repoName(dir), root: resolve(top), rev: sha })
 }
 
+/**
+ * The same facts for a SyncHack host, from a members file the host's owner keeps outside the shared folder.
+ * `workspace` is the project's name (what the host sends as workspace_id), `root` the host's project folder.
+ */
+export function factsFromFile(file: string, workspace?: string, root?: string) {
+  if (!workspace || !root) throw new Error('facts --members needs --workspace <project name> and --root <project folder on the host>')
+  return membersToFacts(parseMembers(readFileSync(file, 'utf8')), { org: orgId(), workspace, root: resolve(root) })
+}
+
 // ---------------------------------------------------------------- CLI
 
 const USAGE = `usage:
@@ -448,6 +458,7 @@ const USAGE = `usage:
   invariant-git worktree add <member> [--repo <dir>] [--path <dir>] [--decision-url <url>]
   invariant-git hook install --repo <dir> [--server] [--decision-url <url>] [--force]
   invariant-git facts --repo <dir> --rev <sha> [--out <file>]
+  invariant-git facts --members <file> --workspace <project> --root <dir> [--out <file>]   (SyncHack host)
 exit codes: 0 allow, 1 block (or error), 2 review`
 
 export async function main(argv: string[]): Promise<number> {
@@ -468,6 +479,9 @@ export async function main(argv: string[]): Promise<number> {
       force: { type: 'boolean' },
       rev: { type: 'string' },
       out: { type: 'string' },
+      members: { type: 'string' },
+      workspace: { type: 'string' },
+      root: { type: 'string' },
     },
   })
   const cmd = p.join(' ')
@@ -488,8 +502,9 @@ export async function main(argv: string[]): Promise<number> {
     return 0
   }
   if (cmd === 'facts') {
-    if (!v.rev) throw new Error('facts needs --rev (the trusted commit to read .invariant/members.json from)')
-    const { text, warnings } = factsAt(v.repo ?? '.', v.rev, v.out)
+    if (v.members && v.rev) throw new Error('facts takes --rev (git) or --members (a SyncHack host), not both')
+    if (!v.members && !v.rev) throw new Error('facts needs --rev (the trusted commit to read .invariant/members.json from) or --members <file>')
+    const { text, warnings } = v.members ? factsFromFile(v.members, v.workspace, v.root) : factsAt(v.repo ?? '.', v.rev!, v.out)
     for (const w of warnings) process.stderr.write(`invariant-git facts: warning: ${w}\n`)
     if (v.out) writeFileSync(v.out, text)
     else process.stdout.write(text)

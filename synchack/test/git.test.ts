@@ -497,3 +497,20 @@ test('facts CLI: reads members.json at the trusted rev, refuses --out in the rep
     'deny([secret_file])',
   ])
 })
+
+test('facts CLI for a SyncHack host: the same lanes from a members file, keyed on the project name', { skip: !SWIPL && 'SWI-Prolog not installed' }, async () => {
+  const file = join(root, `members${n++}.json`)
+  writeFileSync(file, JSON.stringify(LANES))
+  const out = join(root, `facts${n++}.pl`)
+  const project = join(root, `project${n++}`)
+  mkdirSync(project)
+  const r = await run(process.execPath, [CLI, 'facts', '--members', file, '--workspace', 'demo-repo', '--root', project, '--out', out])
+  assert.equal(r.code, 0, r.stderr)
+  assert.equal((await run(process.execPath, [CLI, 'facts', '--members', file])).code, 1) // --workspace and --root are required
+  assert.equal((await run(process.execPath, [CLI, 'facts', '--members', file, '--rev', 'HEAD', '--workspace', 'w', '--root', project])).code, 1)
+  assert.deepEqual(engineDecide(out, 'demo-org.demo-repo', [
+    ['alice', 'write', 'frontend/app.ts'],
+    ['alice', 'create', 'backend/api.ts'],
+    ['alice', 'write', 'frontend/package.json'],
+  ]), ['allow', 'deny([out_of_scope])', 'review_required([protected_file])'])
+})
