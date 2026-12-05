@@ -1,0 +1,178 @@
+# INVARIANT gate, reusable (docs/git-gate-contract.md, "GitHub"; setup in docs/git.md, "Quick start").
+# A repository adopts it with .invariant/members.json and a short caller workflow on pull_request_target:
+#
+#   jobs:
+#     invariant-gate:
+#       uses: derka1385/invariant/.github/workflows/gate.yml@<full commit sha>
+#       secrets: inherit
+#
+# Two checkouts, neither from the pull request:
+#   - the CALLER repository at the workspace root: its base branch (pull_request_target), full history. The PR's
+#     commits are only fetched as git objects and diffed by the CLI; nothing from the PR is checked out,
+#     installed or executed. Keep it that way when editing this file.
+#   - the INVARIANT code (synchack/, policy/, invariant-policy/, deploy/requirements-decision.txt) from the
+#     repository and commit that define this file: job.workflow_repository and job.workflow_sha, i.e. exactly
+#     the sha the caller pinned in `uses:`. The caller's repository needs none of those folders.
+#
+# Without the INVARIANT_DECISION_URL secret the decision service runs in this job, rules only: no hosted
+# infrastructure. The lanes are .invariant/members.json at the PR base sha of the caller repository.
+name: invariant-gate
+
+on:
+  workflow_call:
+    secrets:
+      INVARIANT_DECISION_URL:
+        description: Hosted decision service (deploy/README.md). Empty or unset = run it in the job, rules only.
+        required: false
+      INVARIANT_API_TOKEN:
+        description: Bearer token for the hosted decision service.
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  invariant-gate:
+    name: invariant-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Where the INVARIANT code is checked out, under the workspace (actions/checkout only writes there).
+      # The CLI diffs commits, so this untracked folder never shows up in what is judged.
+      INVARIANT_CODE: ${{ github.workspace }}/.invariant-gate-code
+    steps:
+      # pull_request would run the caller workflow and its checkout from the PR: an agent could edit them to
+      # always pass. Refuse anything but pull_request_target rather than judge with untrusted inputs.
+      - name: Require pull_request_target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" != pull_request_target ]; then
+            echo "| the INVARIANT gate only runs on pull_request_target (got: $EVENT_NAME); see docs/git.md"
+            exit 1
+          fi
+
+      # The caller repository's base branch (pull_request_target). Full history for merge bases.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The INVARIANT code, from the repository and commit that define this reusable workflow (the caller's
+      # pinned sha). Checked out after the caller so the caller checkout's clean step cannot touch it.
+      - name: Resolve the INVARIANT code's repository and commit
+        id: code
+        env:
+          # job.workflow_repository / job.workflow_sha: the repo and commit of the file that defines this job
+          # (this reusable workflow), unlike github.workflow_* which name the caller. Read from toJSON(job)
+          # because actionlint 1.7.7 does not know these properties yet.
+          JOB_JSON: ${{ toJSON(job) }}
+        run: |
+          CODE_REPO=$(printf '%s' "$JOB_JSON" | jq -r '.workflow_repository // empty')
+          CODE_SHA=$(printf '%s' "$JOB_JSON" | jq -r '.workflow_sha // empty')
+          case "$CODE_REPO" in */*) ;; *) echo "| job.workflow_repository is empty or invalid: '$CODE_REPO'"; exit 1 ;; esac
+          if ! printf '%s' "$CODE_SHA" | grep -Eq '^[0-9a-f]{40}$'; then echo "| job.workflow_sha is not a commit sha: '$CODE_SHA'"; exit 1; fi
+          echo "repo=$CODE_REPO" >> "$GITHUB_OUTPUT"
+          echo "sha=$CODE_SHA" >> "$GITHUB_OUTPUT"
+          echo "| INVARIANT code: $CODE_REPO@$CODE_SHA"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.code.outputs.repo }}
+          ref: ${{ steps.code.outputs.sha }}
+          path: .invariant-gate-code
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The caller checkout keeps no credentials (persist-credentials: false), but the gate fetches the PR's
+      # commits and the base sha into it, which a private repository only serves with a token. Hand git the
+      # job's read-only token through the environment of the two steps that fetch, never through .git/config.
+      - name: Prepare read-only git auth for fetching the PR's commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$basic"
+          umask 077
+          {
+            echo "export GIT_CONFIG_COUNT=1"
+            echo "export GIT_CONFIG_KEY_0='http.$SERVER_URL/.extraheader'"
+            echo "export GIT_CONFIG_VALUE_0='AUTHORIZATION: basic $basic'"
+          } > "$RUNNER_TEMP/invariant-git-auth.sh"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install the gate's dependencies
+        working-directory: .invariant-gate-code/synchack
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # Two modes. With the INVARIANT_DECISION_URL secret: the hosted decision service (deploy/README.md),
+      # unchanged. Without it: the decision service runs inside this job, on 127.0.0.1, rules only (no detector),
+      # on facts written from .invariant/members.json at the PR base sha. Its code is policy/ and
+      # invariant-policy/ from the INVARIANT checkout; nothing from the PR head is installed or run.
+      - name: Choose the decision service
+        id: mode
+        env:
+          HOSTED_URL: ${{ secrets.INVARIANT_DECISION_URL }}
+        run: |
+          if [ -n "$HOSTED_URL" ]; then
+            echo "in_job=false" >> "$GITHUB_OUTPUT"
+            echo "| decision service: hosted (INVARIANT_DECISION_URL secret)"
+          else
+            echo "in_job=true" >> "$GITHUB_OUTPUT"
+            echo "| decision service: in this job, rules only (no INVARIANT_DECISION_URL secret)"
+          fi
+
+      - name: Install SWI-Prolog and the decision service
+        if: steps.mode.outputs.in_job == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends swi-prolog-nox
+          python3 -m venv "$RUNNER_TEMP/invariant-venv"
+          "$RUNNER_TEMP/invariant-venv/bin/pip" install --quiet --disable-pip-version-check -r "$INVARIANT_CODE/deploy/requirements-decision.txt"
+
+      # Lanes come from the trusted base commit of the caller repository, never from the PR head (same rev the
+      # gate reads members from). The facts file goes outside the checkout: the engine refuses one inside it.
+      - name: Write the lanes in members.json as Prolog facts
+        if: steps.mode.outputs.in_job == 'true'
+        working-directory: .invariant-gate-code/synchack
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -o pipefail
+          . "$RUNNER_TEMP/invariant-git-auth.sh"
+          git -C "$GITHUB_WORKSPACE" cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git -C "$GITHUB_WORKSPACE" fetch --no-tags --quiet origin "$BASE_SHA"
+          node git/invariant-git.ts facts --repo "$GITHUB_WORKSPACE" --rev "$BASE_SHA" --out "$RUNNER_TEMP/invariant-facts.pl" 2>&1 | sed 's/^/| /'
+
+      - name: Start the decision service in this job (rules only)
+        if: steps.mode.outputs.in_job == 'true'
+        working-directory: .invariant-gate-code/policy
+        env:
+          INVARIANT_POLICY_FACTS: ${{ runner.temp }}/invariant-facts.pl
+          INVARIANT_REQUIRE_DETECTOR: '0'
+        run: |
+          nohup "$RUNNER_TEMP/invariant-venv/bin/uvicorn" service:app --host 127.0.0.1 --port 8102 > "$RUNNER_TEMP/invariant-service.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            health=$(curl -fsS http://127.0.0.1:8102/healthz 2>/dev/null) || health=
+            case "$health" in *'"ready":true'*'"require_detector":false'*) echo "| $health"; exit 0 ;; esac
+            sleep 1
+          done
+          echo "| the decision service did not become ready:"; sed 's/^/| /' "$RUNNER_TEMP/invariant-service.log"; exit 1
+
+      # No ${{ }} in run: everything reaches the script through env and the event file GitHub writes.
+      # run.ts works on $GITHUB_WORKSPACE (the caller checkout) and fetches the PR head there as objects only.
+      - name: Run the INVARIANT gate
+        working-directory: .invariant-gate-code/synchack
+        env:
+          INVARIANT_DECISION_URL: ${{ steps.mode.outputs.in_job == 'true' && 'http://127.0.0.1:8102' || secrets.INVARIANT_DECISION_URL }}
+          INVARIANT_REQUIRE_DETECTOR: ${{ steps.mode.outputs.in_job == 'true' && '0' || '' }}
+          INVARIANT_API_TOKEN: ${{ secrets.INVARIANT_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          . "$RUNNER_TEMP/invariant-git-auth.sh"
+          node git/action/run.ts
