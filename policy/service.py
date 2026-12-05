@@ -6,7 +6,9 @@ Draft proposed by Nolann, to be validated by Bhavik. Contract: docs/security-con
 
 Env: INVARIANT_POLICY_FACTS (trusted facts file, default prolog/facts/demo.pl),
      INVARIANT_DETECTOR_URL (AgentDoG adapter, e.g. http://127.0.0.1:8101; unset = no detector),
-     INVARIANT_DETECTOR_TIMEOUT (seconds, default 10), INVARIANT_API_TOKEN (bearer token, optional).
+     INVARIANT_DETECTOR_TIMEOUT (seconds, default 10), INVARIANT_API_TOKEN (bearer token, optional),
+     INVARIANT_POLICY=off (benchmark only: skip Prolog, every change "allowed" by policy, AgentDoG decides;
+     every answer says so in decided_by, policy.rule_ids and policy_version. Never for a real team).
 """
 
 import hashlib
@@ -32,10 +34,11 @@ FACTS = Path(os.environ.get("INVARIANT_POLICY_FACTS", PROLOG / "facts" / "demo.p
 DETECTOR_URL = os.environ.get("INVARIANT_DETECTOR_URL") or None
 DETECTOR_TIMEOUT = float(os.environ.get("INVARIANT_DETECTOR_TIMEOUT", "10"))
 TOKEN = os.environ.get("INVARIANT_API_TOKEN") or None
+POLICY_OFF = os.environ.get("INVARIANT_POLICY") == "off"
 
 # Same policy files -> same version, so a human approval can be rechecked against the review.
 # Facts are loaded once: restart the service after changing them.
-POLICY_VERSION = "prolog-" + hashlib.sha256((PROLOG / "policy.pl").read_bytes() + FACTS.read_bytes()).hexdigest()[:16]
+POLICY_VERSION = "off" if POLICY_OFF else "prolog-" + hashlib.sha256((PROLOG / "policy.pl").read_bytes() + FACTS.read_bytes()).hexdigest()[:16]
 
 
 class Prolog:
@@ -107,6 +110,8 @@ def policy_verdict(req: DecisionRequest) -> tuple[str, str]:
     key = unicodedata.normalize("NFC", req.path).lower()
     if req.path_key is not None and req.path_key != key:
         return "deny", "path.key_mismatch"  # the host sends both; disagreement means a forged or buggy request
+    if POLICY_OFF:
+        return "allow", "policy.off (agentdog-only benchmark)"
     answer = prolog.ask({"cmd": "decide", "org": req.org_id, "workspace": req.workspace_id,
                          "member": member_key(req.member_id), "operation": req.operation, "path_key": key})
     if not answer or answer.get("verdict") not in ("allow", "review", "deny"):
@@ -144,7 +149,7 @@ def decide(req: DecisionRequest) -> dict:
         decision = "review"
     else:
         decision = "allow"
-    decided_by = "prolog+agentdog" if detector["verdict"] not in ("not_run",) else "prolog"
+    decided_by = "agentdog" if POLICY_OFF else "prolog+agentdog" if detector["verdict"] != "not_run" else "prolog"
     return {
         "event_id": req.event_id,
         "decision_id": str(uuid.uuid4()),
@@ -161,7 +166,7 @@ def decide(req: DecisionRequest) -> dict:
 @app.get("/healthz")
 def healthz() -> dict:
     ready = prolog.ask({"cmd": "scopes"}) is not None
-    return {"ok": True, "ready": ready, "mock": False, "engine": "swi-prolog",
+    return {"ok": True, "ready": ready or POLICY_OFF, "mock": False, "engine": "off" if POLICY_OFF else "swi-prolog",
             "detector": DETECTOR_URL or "none", "policy_version": POLICY_VERSION}
 
 

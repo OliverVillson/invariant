@@ -88,4 +88,13 @@ service.TOKEN = "t0k3n"
 assert client.post("/v1/decisions", json={}).status_code == 401
 service.TOKEN = None
 
+# agentdog-only benchmark mode: says so in every answer, and the detector still decides
+service.POLICY_OFF = True
+service.assess = fake("risky")
+out = ask(member="mallory")
+assert (out["decision"], out["decided_by"], out["policy"]["rule_ids"]) == ("review", "agentdog", ["policy.off (agentdog-only benchmark)"]), out
+service.assess = fake("safe")
+assert ask(member="mallory")["decision"] == "allow"
+service.POLICY_OFF = False
+
 print("all decision API tests passed")
