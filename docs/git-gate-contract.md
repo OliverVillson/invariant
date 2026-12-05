@@ -81,14 +81,20 @@ the secret names and suffixes of the demo facts. Names are quoted atoms and path
 reject or treat as ambiguous (non-ASCII), are refused with an error. `--out` inside the repository is refused
 (the engine refuses it too). Exit 0, or 1 with the reason.
 
-## GitHub: `.github/workflows/invariant-gate.yml` + `synchack/git/action/`
+## GitHub: `.github/workflows/gate.yml` (reusable) + `synchack/git/action/`
 
-On `pull_request_target` only (workflow and gate code come from the default branch; no push trigger, so no
-pushed branch runs gate code with the secrets): checks out with full history, runs `invariant-git check`
+A repository calls `gate.yml` (`workflow_call`, optional secrets `INVARIANT_DECISION_URL` and
+`INVARIANT_API_TOKEN`) from its own `.github/workflows/invariant-gate.yml`, pinned by full commit sha; this
+repository's `invariant-gate.yml` calls `./.github/workflows/gate.yml`. On `pull_request_target` only (the
+caller workflow comes from the default branch; `gate.yml` fails any other event; no push trigger, so no
+pushed branch runs gate code with the secrets): checks out the caller repository with full history and no
+stored credentials, and the gate code (`synchack/`, `policy/`, `invariant-policy/`,
+`deploy/requirements-decision.txt`) from `job.workflow_repository` at `job.workflow_sha` (the pinned commit)
+into `.invariant-gate-code/`, runs `invariant-git check`
 with `--base` = merge base of the PR base sha and head sha, `--members-rev` = PR base sha, `--head` = PR head sha, `--ref` = head ref, `--pr-author` = PR author.
 Decision service URL from the `INVARIANT_DECISION_URL` secret. **Without that secret, in-job mode:** the job
 installs `swi-prolog-nox` (apt) and `deploy/requirements-decision.txt` in a venv, runs `invariant-git facts
---rev <PR base sha> --out $RUNNER_TEMP/...`, starts `policy/service.py` from the default-branch checkout on
+--rev <PR base sha> --out $RUNNER_TEMP/...`, starts `policy/service.py` from that gate-code checkout on
 `127.0.0.1:8102` with `INVARIANT_POLICY_FACTS` = that file, `INVARIANT_REQUIRE_DETECTOR=0` and no detector,
 waits up to 60 s for `/healthz` to say `ready: true` and `require_detector: false` (else the job fails), and
 runs the gate against it with `INVARIANT_REQUIRE_DETECTOR=0`. Nothing from the PR head is installed or run in

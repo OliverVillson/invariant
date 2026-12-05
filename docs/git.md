@@ -10,7 +10,7 @@ answers `allow`, `review` or `block`. The spec is [git-gate-contract.md](git-gat
 It does:
 
 - Stop a pull request from merging into the default branch when any file it changes is `block`ed, as long as
-  the `invariant-gate` check is required there. The `invariant-approved` label cannot override a block.
+  the `invariant-gate / invariant-gate` check is required there. The `invariant-approved` label cannot override a block.
 - Hold a `review` until the owner approves. Approval is the `invariant-approved` label **added by the owner**
   named in `.invariant/members.json` on the base branch, checked with the GitHub issue events API (who added
   it, and when), not by the label's presence. Only the run started by the owner adding the label can pass,
@@ -39,37 +39,70 @@ It does not:
 
 ### Why the workflow uses `pull_request_target`
 
-With `pull_request`, GitHub runs the workflow file and the gate code as they are **in the pull request**,
-so an agent could edit `.github/workflows/invariant-gate.yml` or `synchack/git/` to always pass.
-`pull_request_target` runs both from the repository's **default branch**, whatever the PR's base branch is
-(so the gate only exists for a repo once it is on the default branch). The PR's commits are fetched only as
-git objects and diffed; nothing from the PR is checked out, installed or executed. Keep it that way if you
-edit the workflow: never check out the PR head and run code from it in this job. Membership and lanes are
-still read from the PR's base branch tip (`--members-rev`, and `facts --rev` for the in-job service). The
-in-job decision service is `policy/` and `invariant-policy/` from the default-branch checkout.
+With `pull_request`, GitHub runs the workflow file as it is **in the pull request**, so an agent could edit
+`.github/workflows/invariant-gate.yml` to always pass (or to call a different gate).
+`pull_request_target` runs it from the repository's **default branch**, whatever the PR's base branch is
+(so the gate only exists for a repo once it is on the default branch). The reusable
+`.github/workflows/gate.yml` refuses any other event. The PR's commits are fetched only as git objects and
+diffed; nothing from the PR is checked out, installed or executed. Keep it that way if you edit the
+workflow: never check out the PR head and run code from it in this job. Membership and lanes are still read
+from the PR's base branch tip (`--members-rev`, and `facts --rev` for the in-job service).
+
+The gate code itself (`synchack/`, and `policy/` + `invariant-policy/` for the in-job service) is not in
+your repository: `gate.yml` checks it out from the repository and commit that define `gate.yml`, read from
+`job.workflow_repository` and `job.workflow_sha` (for a job in a reusable workflow these name the called
+workflow; `github.workflow_*` would name your caller). That is exactly the commit you pinned in `uses:`.
+It goes in `.invariant-gate-code/` under the workspace, next to your checkout, which stays at the workspace
+root without stored credentials (the two steps that fetch the PR's commits get the job's read-only token
+through the environment).
 
 **Public repositories:** since 2 December 2026 GitHub blocks `pull_request_target` on public repositories
 unless an Actions policy allows it; without one every PR gets a `startup_failure` instead of a verdict
 (tested on a fork). Add a policy (Settings > Actions > Policies) that allows the `pull_request_target`
-event for `.github/workflows/invariant-gate.yml` only. Private repositories are not affected.
+event for your caller file `.github/workflows/invariant-gate.yml` only (the reusable `gate.yml` it calls
+needs no entry: tested on a fork on 5 December 2026). Private repositories are not affected.
 
-## Quick start: one file, one required check
+## Quick start: two files, one required check
 
-No server to run. Without the `INVARIANT_DECISION_URL` secret, the workflow starts the decision service
+No server to run, nothing of INVARIANT's code to copy. Without the `INVARIANT_DECISION_URL` secret, the workflow starts the decision service
 **inside the GitHub job**, in rules-only mode: it installs SWI-Prolog and the service's pinned Python
 packages, turns `.invariant/members.json` into Prolog facts, and asks that service about every changed file.
 
 1. **Write `.invariant/members.json` on the default branch** (one lane per agent, below).
-2. **Merge `.github/workflows/invariant-gate.yml` and `synchack/`, `policy/`, `invariant-policy/`,
-   `deploy/requirements-decision.txt` into the default branch** (the workflow runs from there).
-3. **Make `invariant-gate` a required check** and create the `invariant-approved` label
+2. **Add this caller workflow as `.github/workflows/invariant-gate.yml` on the default branch** (the
+   workflow runs from there). Replace `<full sha>` with a full 40-character commit of `derka1385/invariant`:
+
+   ```yaml
+   name: invariant-gate
+   on:
+     pull_request_target:
+       types: [opened, synchronize, reopened, labeled, unlabeled]
+   permissions:
+     contents: read
+     pull-requests: read
+     issues: read
+   jobs:
+     invariant-gate:
+       uses: derka1385/invariant/.github/workflows/gate.yml@<full sha>
+       secrets: inherit   # optional INVARIANT_DECISION_URL / INVARIANT_API_TOKEN; none = rules only, in the job
+   ```
+
+   **Pin a full commit sha, not a branch or tag.** The sha decides which gate code judges your pull
+   requests: the workflow checks out INVARIANT's code at exactly that commit. With `@main` (or a tag, which
+   can be moved) whoever can push to `derka1385/invariant` changes your gate, and its verdicts, without a
+   change in your repository; a sha cannot be moved, and upgrading becomes a reviewed one-line change.
+   Do not add `on: pull_request` or `push`: the gate refuses them (above).
+3. **Make `invariant-gate / invariant-gate` a required check** (caller job / gate job: that is how GitHub
+   names a check from a reusable workflow) and create the `invariant-approved` label
    ("Protect the default branch" below).
    Public repository: add the Actions policy for `pull_request_target` (above).
 
 That is all. A run takes under a minute (about 25 s of it installing SWI-Prolog 9.2.9 from apt and the Python packages). Tested on a
 fork on 5 December 2026 with no secret set: an in-lane edit passed, an out-of-lane edit and a protected file
 outside the lane were blocked (`out_of_scope`), and a change in a protected folder was held for review, then
-passed once the owner added the label.
+passed once the owner added the label. The reusable form was tested the same day on a fork whose default
+branch held only `.invariant/members.json` and the caller above (pinned by full path and sha): in-lane
+passed, out-of-lane blocked (`out_of_scope`), protected folder held for review (`protected_file`).
 
 ### What rules-only mode decides, on GitHub
 
@@ -156,13 +189,14 @@ nonsense fails the check. Without the URL, the in-job mode above.
 **Settings > Branches** (or **Rules > Rulesets**) for the default branch:
 
 - Require a pull request before merging.
-- Require status checks to pass, and add **`invariant-gate`** (it appears after the workflow has run once).
+- Require status checks to pass, and add **`invariant-gate / invariant-gate`** (it appears after the workflow
+  has run once).
 - Do not allow bypassing the above settings; restrict who can push to the branch.
 - Create the label `invariant-approved` and give agents' accounts at most write access (not admin, not
   maintain).
 
 Hardening (recommended): an agent with write access can push a branch with its *own* workflow that reports a
-check named `invariant-gate`. Where available, use a ruleset with **Require workflows to pass before
+check named `invariant-gate / invariant-gate`. Where available, use a ruleset with **Require workflows to pass before
 merging** pointing at `.github/workflows/invariant-gate.yml` on the default branch, so only this workflow
 counts. With a hosted service, put the two secrets in an environment restricted to the default branch if you need
 to keep them away from agents' branches (the in-job mode has no secret to leak).
@@ -198,7 +232,8 @@ approval status, and one row per file with its verdict, what decided it and why.
 
 ## Files
 
-- `.github/workflows/invariant-gate.yml`: the workflow.
+- `.github/workflows/gate.yml`: the reusable gate workflow (`workflow_call`) other repositories call.
+- `.github/workflows/invariant-gate.yml`: this repository's caller of it (`uses: ./.github/workflows/gate.yml`).
 - `synchack/git/action/run.ts`: what the workflow runs; `gate.ts` holds the logic, `gate.test.ts` its tests
   (`cd synchack && node --test "git/action/*.test.ts"`).
 - `synchack/git/invariant-git.ts`: the CLI (`check`, `worktree add`, `hook install`, `facts`);
