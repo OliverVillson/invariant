@@ -19,6 +19,12 @@ default branch, never in the pushed commits:
 }
 ```
 
+Optional `"owner_server_users": ["admin"]`: on a self-hosted server, pushes by these accounts skip the
+`pre-receive` gate (so the owner can update the default branch and `members.json`). The account is the one the
+server's login layer reports: `GL_USER` (gitolite), `GL_USERNAME` (GitLab), `REMOTE_USER` (HTTP). Plain ssh
+to a bare repo sets none of them, so nobody bypasses. Anyone who can set these variables on the server (a
+local `file://` push inherits the pusher's environment) can already write the repository directly.
+
 The member of a change is resolved from the **ref being pushed** (branch prefix), and on GitHub also from the
 **PR author login**. If the two disagree, or neither matches: `block`. Commit author/committer fields are
 untrusted and never used for identity. Scopes and protected paths stay in the decision service's facts,

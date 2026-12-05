@@ -15,6 +15,7 @@ import { linkProblem, pathProblem, readAnswer, resolveMember, parseMembers } fro
 const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'git', 'invariant-git.ts')
 const MEMBERS = {
   owner: 'admin-human',
+  owner_server_users: ['admin'],
   members: {
     alice: { branches: ['agents/alice/'], github: ['alice-bot'] },
     bob: { branches: ['agents/bob/'], github: ['bob-bot'] },
@@ -354,6 +355,20 @@ test('server pre-receive hook rejects a git push the gate does not allow', async
   // somebody else's prefix
   git(wt, 'reset', '-q', '--hard', good)
   assert.notEqual((await run('git', ['-C', wt, 'push', '--no-verify', 'origin', 'HEAD:agents/bob/x'])).code, 0)
+})
+
+test('server hook: the owner account named by the server login layer pushes to main; nobody else does', async () => {
+  const { bare, clone } = await remote()
+  write(clone, 'backend/api.ts', 'owner release\n')
+  const sha = commit(clone)
+  const push = (user?: string) => new Promise<number>(r =>
+    execFile('git', ['-C', clone, 'push', '-q', 'origin', 'HEAD:main'], { env: { ...env, REMOTE_USER: user ?? '' } }, e => r(e ? 1 : 0)))
+  assert.notEqual(await push(), 0, 'no server user: main is not writable')
+  assert.notEqual(await push('alice'), 0, 'a member account is not the owner')
+  assert.equal(await push('admin'), 0, 'the owner account is not judged')
+  assert.equal(git(bare, 'rev-parse', 'refs/heads/main'), sha)
+  assert.deepEqual(parseMembers(JSON.stringify(MEMBERS)).ownerServerUsers, ['admin'])
+  assert.throws(() => parseMembers(JSON.stringify({ ...MEMBERS, owner_server_users: 'admin' })))
 })
 
 test('hook install refuses to overwrite a foreign hook and refuses --server on a non-bare repo', async () => {

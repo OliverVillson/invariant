@@ -103,7 +103,7 @@ export function httpProbe(url: string) {
 
 /** The decision matrix is enforced here too: a sloppy "allow" from the service is not enough. */
 function read(raw: any, event: string): { verdict: Verdict; reason: string } {
-  if (!raw || raw.event_id !== event || !(raw.decision in SEVERITY)) return { verdict: 'block', reason: 'malformed answer from the security service' }
+  if (!raw || raw.event_id !== event || !Object.hasOwn(SEVERITY, raw.decision)) return { verdict: 'block', reason: 'malformed answer from the security service' }
   const reason = String(raw.reason ?? '').slice(0, 500)
   if (raw.decision !== 'allow') return { verdict: raw.decision, reason }
   if (raw.policy?.verdict !== 'allow') return { verdict: 'block', reason: 'allow without a policy allow' }

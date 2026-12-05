@@ -111,6 +111,8 @@ export function changedFiles(repo: string, base: string, head: string): Change[]
 
 export interface Members {
   owner?: string
+  /** Server account names (as the git server's login layer reports them) whose pushes skip the gate. */
+  ownerServerUsers: string[]
   members: Record<string, { branches: string[]; github: string[] }>
 }
 
@@ -123,7 +125,10 @@ export function parseMembers(text: string): Members {
     if (!m || !strings(m.branches) || (m.github !== undefined && !strings(m.github))) throw new Error(`member ${JSON.stringify(name)} is malformed`)
     members[name] = { branches: m.branches.map((b: string) => (b.endsWith('/') ? b : `${b}/`)), github: m.github ?? [] }
   }
-  return { owner: typeof raw.owner === 'string' ? raw.owner : undefined, members }
+  const osu = raw.owner_server_users
+  if (osu !== undefined && !(Array.isArray(osu) && osu.every((u: unknown) => typeof u === 'string' && u.length > 0)))
+    throw new Error('"owner_server_users" must be a list of names')
+  return { owner: typeof raw.owner === 'string' ? raw.owner : undefined, ownerServerUsers: osu ?? [], members }
 }
 
 /** The trusted membership file at `rev`: what the owner put on the protected branch, not what was pushed. */
@@ -339,7 +344,15 @@ async function checkRef(repo: string, oldSha: string, newSha: string, ref: strin
   return check({ repo, base, head: newSha, ref, membersRev: trusted ?? undefined })
 }
 
-export async function runHook(name: string, args: string[], input = readStdin(), repo = process.cwd()): Promise<number> {
+/**
+ * Who is pushing, as the git server's own login layer says: gitolite sets GL_USER, GitLab GL_USERNAME,
+ * HTTP servers REMOTE_USER. A pushing client cannot set these. Plain ssh to a bare repo sets none: no bypass.
+ */
+export function serverPusher(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.GL_USER || env.GL_USERNAME || env.REMOTE_USER || null
+}
+
+export async function runHook(name: string, args: string[], input = readStdin(), repo = process.cwd(), env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const lines = input.split('\n').map(l => l.trim().split(/\s+/)).filter(l => l.length >= 3)
   let verdict: Verdict = 'allow'
   for (const l of lines) {
@@ -350,6 +363,13 @@ export async function runHook(name: string, args: string[], input = readStdin(),
       ref = l[2]
       // the default branch here is the protected one: membership comes from it, never from the push
       const main = defaultBranch(repo)
+      const pusher = serverPusher(env)
+      let ownerPush = false
+      if (pusher && main) try { ownerPush = readMembers(repo, main).ownerServerUsers.includes(pusher) } catch {}
+      if (ownerPush) {
+        process.stderr.write(`INVARIANT ${ref}: pushed by owner account ${pusher}, not judged\n`)
+        continue
+      }
       r = await checkRef(repo, oldSha, newSha, ref, main)
     } else if (name === 'pre-push') {
       const [, localSha, remoteRef, remoteSha] = l
