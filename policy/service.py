@@ -7,6 +7,8 @@ Env: INVARIANT_POLICY_FACTS (trusted facts file, default prolog/facts/demo-bhavi
      INVARIANT_AGENT_FIELD (member_id, the default, or member_key = the host's mk_ id),
      INVARIANT_DETECTOR_URL (AgentDoG adapter, e.g. http://127.0.0.1:8101; unset = no detector),
      INVARIANT_DETECTOR_TIMEOUT (seconds, default 10), INVARIANT_API_TOKEN (bearer token, optional),
+     INVARIANT_REQUIRE_TOKEN=1 (deployed service, deploy/README.md: refuse to start without a token of 32+
+     characters, every route needs it, /healthz without it says only {"ok": true}, no /docs or /openapi.json),
      INVARIANT_POLICY=off (benchmark only: skip Prolog, every change "allowed" by policy, AgentDoG decides;
      every answer says so in decided_by, policy.rule_ids and policy_version. Never for a real team),
      INVARIANT_REQUIRE_DETECTOR (1, the default: an allow needs detector "safe"; 0 = rules-only mode: with no
@@ -26,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 HERE = Path(__file__).resolve().parent
@@ -37,6 +39,9 @@ AGENT_FIELD = os.environ.get("INVARIANT_AGENT_FIELD", "member_id")
 DETECTOR_URL = os.environ.get("INVARIANT_DETECTOR_URL") or None
 DETECTOR_TIMEOUT = float(os.environ.get("INVARIANT_DETECTOR_TIMEOUT", "10"))
 TOKEN = os.environ.get("INVARIANT_API_TOKEN") or None
+REQUIRE_TOKEN = os.environ.get("INVARIANT_REQUIRE_TOKEN") == "1"
+if REQUIRE_TOKEN and len(TOKEN or "") < 32:
+    sys.exit("INVARIANT_REQUIRE_TOKEN=1: set INVARIANT_API_TOKEN to 32+ characters (openssl rand -hex 32)")
 POLICY_OFF = os.environ.get("INVARIANT_POLICY") == "off"
 REQUIRE_DETECTOR = os.environ.get("INVARIANT_REQUIRE_DETECTOR", "1") != "0"
 
@@ -54,7 +59,9 @@ from invariant_policy import CanonicalTarget, PolicyEngine  # noqa: E402
 BHAVIK_OPS = {"create": "create", "modify": "write", "delete": "delete"}
 BHAVIK_VERDICTS = {"allow": "allow", "review_required": "review", "deny": "deny"}
 ENGINE_FAILURES = {"engine_error", "engine_timeout", "no_policy_loaded"}
-app = FastAPI(title="INVARIANT decision API")
+# A deployed service does not publish its schema to whoever can reach it.
+app = FastAPI(title="INVARIANT decision API", **(
+    {"docs_url": None, "redoc_url": None, "openapi_url": None} if REQUIRE_TOKEN else {}))
 
 
 class DecisionRequest(BaseModel):
@@ -77,9 +84,14 @@ def member_key(name: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", name).lower().split())
 
 
+def token_ok(authorization: str | None) -> bool:
+    """Constant-time; bytes, so a non-ASCII header is a wrong token and not a crash."""
+    return hmac.compare_digest((authorization or "").encode(), f"Bearer {TOKEN}".encode())
+
+
 def check_token(authorization: str | None = Header(default=None)) -> None:
-    if TOKEN and not hmac.compare_digest(authorization or "", f"Bearer {TOKEN}"):
-        raise HTTPException(401, "missing or wrong token")
+    if (TOKEN or REQUIRE_TOKEN) and not token_ok(authorization):
+        raise HTTPException(401, "missing or wrong token", headers={"WWW-Authenticate": "Bearer"})
 
 
 def bhavik_engine():
@@ -163,7 +175,9 @@ def decide(req: DecisionRequest) -> dict:
 
 
 @app.get("/healthz")
-def healthz() -> dict:
+def healthz(request: Request) -> dict:
+    if REQUIRE_TOKEN and not token_ok(request.headers.get("authorization")):
+        return {"ok": True}  # liveness for probes; engine, detector and policy version only with the token
     if POLICY_OFF:
         ready, name = True, "off"
     else:  # an unknown agent must come back as a plain deny, not an engine failure
