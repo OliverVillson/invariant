@@ -1,11 +1,11 @@
 // Shared copy (header, footer, product page). English only. Merged with site-pages.mjs by build-site.mjs.
 export const translations = {
   en: {
-    title: 'INVARIANT — A server-side checkpoint for teams running AI coding agents',
-    description: 'For small teams running several AI coding agents: every change is checked on the server before anyone else receives it, so one hijacked agent cannot push bad changes to everyone.',
+    title: 'INVARIANT — A fail-closed checkpoint for teams running AI coding agents',
+    description: 'Each AI coding agent gets a lane. Changes outside it are blocked on the server, protected files wait for the owner, and if the checker is down nothing is published.',
     skip: 'Skip to content', nav: 'Main navigation', menu: 'Menu', source: 'Source on GitHub',
     headline1: 'Many agents.', headline2: 'One checkpoint.',
-    lead: 'For small teams running several AI coding agents, one git branch or worktree per agent, or a shared SyncHack folder. Every change is checked on the server before anyone else receives it, so one hijacked agent cannot push bad changes to the whole team.',
+    lead: 'For small teams running several AI coding agents. Each agent gets a lane: a git branch prefix, a worktree, or a member of a SyncHack folder. Every change is checked on the server before anyone else receives it. Anything outside the lane is blocked, protected files wait for the owner, and if the checker is down nothing is published.',
     getMac: 'Run it', scroll: 'Why', pause: 'Pause animations', resume: 'Resume animations',
 
     activityTitle: 'Follow a request.',
@@ -35,10 +35,10 @@ export const translations = {
     localBody: 'The host the macOS app starts runs neither the rules engine nor the model. Its local policy holds every inspectable change for the owner to approve, and blocks what cannot be inspected: binary or oversized diffs and conflicts. Rules and the model run only when the host is pointed at a decision service.',
 
     review: 'Owner review', reviewBody: 'The owner approves a held change once. The approval is bound to the exact content, expires after an hour and cannot override a hard deny.',
-    external: 'Decision service', externalBody: 'A host can use an external decision service (rules, optionally the model). If it is down or too slow, nothing is published.',
+    external: 'Decision service', externalBody: 'A host can use an external decision service: the rules, and optionally the experimental model. If it is down or too slow, nothing is published.',
 
-    present: 'What works today', presentBody: 'The gated SyncHack host, the owner review, stopped writes, the hash-chained audit log and the macOS app (create and join TLS workspaces, follow requests, approve or reject). Tests in synchack/test/.',
-    planned: 'Drafts and work in progress', plannedBody: 'The Prolog rules service and the AgentDoG adapter run on test data but are not yet validated by their owners, and the macOS app does not start them. The git and GitHub gate is being built.',
+    present: 'What works today', presentBody: 'The gated SyncHack host, owner review, stopped writes, the hash-chained audit log and the macOS app. The git gate: invariant-git check, a worktree per agent, client and server hooks. The required GitHub check, run on GitHub with the mock decision service: allowed, blocked, held, approved by the owner, held again after a new push. The decision service in containers with a mandatory token.',
+    planned: 'Drafts and work in progress', plannedBody: 'The Prolog rules service and the AgentDoG adapter are not yet validated by their owners, and the macOS app does not start them. The GitHub check has not yet run against the real rules service on GitHub. The guard model is research, not protection.',
     limits: 'Scope of the checkpoint', limitsBody: 'It covers changes that go through the host or the gated git remote. Direct NAS access, local commands and reads are outside it. It assumes a trusted host.',
 
     runTitle: 'Run it from source.',

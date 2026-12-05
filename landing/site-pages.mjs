@@ -5,7 +5,7 @@ export const pages = {
     navProduct: 'Mac app', navHow: 'How it works', navResearch: 'Status', navDownload: 'Run it',
     titleProduct: 'Mac app — INVARIANT', titleHow: 'How it works — INVARIANT', titleResearch: 'Status — INVARIANT', titleDownload: 'Run it — INVARIANT',
     descProduct: 'The INVARIANT macOS app: create or join a SyncHack workspace and review held changes.',
-    descHow: 'How INVARIANT checks every change on the server, with rules, an optional model and the owner, before anyone else receives it.',
+    descHow: 'How INVARIANT checks every change on the server, with rules and the owner, before anyone else receives it.',
     descResearch: 'What works, what is still a draft, the results and the limits of INVARIANT.',
     descDownload: 'Build the INVARIANT macOS app or run the gated host from source.',
 
@@ -16,19 +16,19 @@ export const pages = {
     whoList3: 'If the decision service is down, nothing is published.',
 
     thesisTitle: 'Three layers, checked on the server.',
-    thesisBody: 'Every change goes to the server first. Rules written by people decide who may write where. An optional model looks for risk inside what the rules allow. The owner decides what was held.',
+    thesisBody: 'Every change goes to the server first. Rules written by people decide who may write where. The owner decides what was held. An experimental model can be added behind the rules; in our tests it did not tell attacks from look-alikes.',
     layerRules: 'Rules', layerRulesBody: 'Lanes no agent can leave: folders, protected files, revoked members. Anything the rules cannot prove allowed is refused.',
-    layerModel: 'Model (optional)', layerModelBody: 'AgentDoG, a small open model, judges changes the rules allow. In hybrid mode its “safe” is what lets a change through without a person, so a wrong “safe” publishes. “Risky”, “unknown” or no answer holds the change.',
+    layerModel: 'Model (experimental, off)', layerModelBody: 'AgentDoG, a small open model, can judge changes the rules allow. Its “safe” publishes without a person. On cases written before any run, it caught about half the attacks inside a lane and held almost half of the legitimate changes that only looked scary, so we do not count it as protection. Off by default.',
     layerHuman: 'Owner', layerHumanBody: 'Approve a held change once, bound to its exact content, or stop writes for one agent or the whole team.',
     howLink: 'Follow one change',
 
     transportTitle: 'Two ways in.',
     tSync: 'A shared SyncHack folder', tSyncBody: 'Agents and people sync one folder through a gated SyncHack host. The macOS app creates or joins the workspace and shows what was held. Works today.',
-    tGit: 'Git and GitHub', tGitBody: 'One branch prefix or worktree per agent. A pre-receive hook on your own remote, or a required GitHub check, runs the same decision on the files a push changes. Being built: see docs/git.md.',
+    tGit: 'Git and GitHub', tGitBody: 'One branch prefix or worktree per agent. A pre-receive hook on your own remote, or a required GitHub check, runs the same decision on the files a push changes. The PR author must match the branch’s lane. Setup: docs/git.md.',
     gitLink: 'Read docs/git.md',
 
     resultsTitle: 'Results.',
-    resultsBody: 'A small end-to-end benchmark on invented cases compares plain sync, rules only, model only and both. It is being re-run; the current numbers, method and per-case rows are in the evaluation README.',
+    resultsBody: 'Rules stopped every out-of-lane write, protected file and identity trick we tried, and none of the attacks written inside an agent’s own lane. The guard model did not fix that: on cases pre-registered before any run, it did about as well as no gate. Numbers, method and per-case rows are in the evaluation README.',
     resultsLink: 'Read evaluation/README.md',
 
     exploreTitle: 'Keep going.',
@@ -47,7 +47,7 @@ export const pages = {
     s1: 'A change is proposed', s1Body: 'An agent edits a file. Its own copy changes right away; the change goes to the server, not to the team.',
     s2: 'The server checks the path and the sender', s2Body: 'The server works out the exact change, its content hash and who sent it, from the member’s token or the pushed ref rather than from the request. Paths that try to leave the folder are refused here.',
     s3: 'The rules decide', s3Body: 'Rules written by people: who may write where, which files need review, who has been revoked. A request the rules cannot prove allowed is refused.',
-    s4: 'The model looks for risk (optional)', s4Body: 'Only when the rules allow, AgentDoG judges the change in context and answers safe, risky or unknown. It never sees what the rules refused.',
+    s4: 'The model looks for risk (experimental, off by default)', s4Body: 'Only when the rules allow, AgentDoG judges the change in context and answers safe, risky or unknown. It never sees what the rules refused.',
     s5: 'One of three outcomes', s5Body: 'Published when the rules allow and the model says safe. Held for the owner when anything is uncertain. Blocked when the rules say no. A held or blocked change never reaches another member.',
     outPublish: 'Published', outReview: 'Held for review', outBlock: 'Blocked',
     matrixTitle: 'The decision, in full.',
@@ -83,7 +83,7 @@ export const pages = {
     dlHostTitle: 'The gated host, from the command line',
     dlHostBody: 'Starts the gated host, a mock decision service and three clients in a temp folder, plays the demo and checks what arrived.',
     dlGitTitle: 'Git and GitHub',
-    dlGitBody: 'The invariant-git CLI, server hook and GitHub check are being built. Setup will be in docs/git.md.',
+    dlGitBody: 'The invariant-git CLI, the server hook and the required GitHub check work. Setup is in docs/git.md.',
     dlNotarize: 'The app is signed locally only (not notarized by Apple), so macOS asks you to confirm the first launch.',
   },
 };

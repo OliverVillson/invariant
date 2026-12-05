@@ -1,7 +1,12 @@
 # INVARIANT
 
-**A server-side checkpoint for teams running AI coding agents.** Every change an agent sends is checked
-on the server before anyone else receives it, so one hijacked agent cannot push bad changes to the whole team.
+**A fail-closed checkpoint for teams running AI coding agents.** Each agent gets a lane (a branch prefix or a
+folder). Every change it sends is checked on the server before anyone else receives it: anything outside its
+lane is blocked, protected files wait for the owner, and if the checker is down nothing is published. It works
+today as a required GitHub check, a git server hook, or a gated SyncHack host.
+
+We also tested whether a small guard model could catch attacks *inside* a lane. On blind cases it could not
+(see [Results](#results)), so it is an experiment, off by default.
 
 Built at an AI safety hackathon (Track 4, team of 3) on top of SyncHack and AgentDoG, which existed before it.
 
@@ -12,8 +17,22 @@ and people sharing a SyncHack folder, who want a checkpoint that does not depend
 
 Pull request review alone is not enough for them: agents push faster than people review, and a reviewer
 skimming dozens of agent changes will eventually miss the one that edits CI, a lockfile or another agent's
-folder. INVARIANT refuses out-of-scope and protected changes automatically, publishes what is clearly allowed,
-and holds the rest for the owner. Review time goes to what was held.
+folder. INVARIANT refuses out-of-scope and protected changes automatically and holds protected ones for the
+owner. It does **not** judge what code inside an agent's own lane does: that still needs review or tests.
+
+### Why not just CODEOWNERS and branch protection?
+
+On GitHub, CODEOWNERS plus required reviews already scope paths to people. What INVARIANT adds:
+
+- **Identity per agent, not per person.** The lane comes from the branch prefix *and* the PR author must match
+  it; one human running five agents gets five lanes. CODEOWNERS only knows who may approve.
+- **Blocks instead of asking.** An out-of-scope change fails the check; nobody has to notice and refuse it.
+- **One rule set across transports.** The same decision service judges a GitHub PR, a push to a self-hosted
+  git server (`pre-receive`) and a live SyncHack folder.
+- **Fail-closed and audited.** Service down, timeout or a malformed answer blocks; SyncHack decisions and
+  approvals go into a hash-chained log.
+
+If your agents only push to GitHub and one person owns each folder, CODEOWNERS may be enough.
 
 ## How it works
 
@@ -21,9 +40,11 @@ The server sends each changed file to a decision service and enforces its answer
 
 1. **Rules** (Prolog, written by people): who may write where, which files are protected or need review,
    who is revoked. Anything not proven allowed is refused.
-2. **Model** (optional): [AgentDoG](https://github.com/AI45Lab/AgentDoG), a small open guard model, judges what
-   the rules allow. In hybrid mode its `safe` is what publishes a change without a person, so a wrong `safe`
-   gets through. `risky`, `unknown` or no answer holds the change.
+2. **Model** (experimental, off by default): [AgentDoG](https://github.com/AI45Lab/AgentDoG), a small open guard
+   model, can judge what the rules allow. Its `safe` publishes a change without a person; `risky`, `unknown` or
+   no answer holds it. On blind cases it was close to a coin flip, and on CPU it takes 31–48 s per change.
+   Without it, run rules-only (`INVARIANT_REQUIRE_DETECTOR=0`: what the rules allow publishes) or the default
+   (every in-scope change waits for the owner).
 3. **Owner**: approves a held change once (bound to the exact content, expires after an hour, cannot override
    a hard deny), or stops writes for one member or everyone.
 
@@ -31,6 +52,8 @@ The server sends each changed file to a decision service and enforces its answer
 |---|---|---|
 | deny / error | not asked | block |
 | review | not asked | held for the owner |
+| allow | not run, rules-only mode | published |
+| allow | not run, default mode | held for the owner |
 | allow | safe | published |
 | allow | risky / unknown / error / unavailable | held for the owner |
 | member revoked or writes stopped | any | block |
@@ -44,15 +67,21 @@ in a hash-chained audit log. Contract: [docs/security-contract.md](docs/security
 - **SyncHack folder.** A gated SyncHack host in front of a shared folder, plus a macOS app to create or join
   a TLS workspace and review held changes. How to run: [synchack/INVARIANT.md](synchack/INVARIANT.md).
 - **Git and GitHub.** One branch prefix or worktree per agent; a server `pre-receive` hook or a required GitHub
-  check runs the same decision on the files a push changes. Being built: [docs/git.md](docs/git.md),
-  contract in [docs/git-gate-contract.md](docs/git-gate-contract.md).
+  check runs the same decision on the files a push changes. Setup: [docs/git.md](docs/git.md), contract in
+  [docs/git-gate-contract.md](docs/git-gate-contract.md).
 
 ## Status
 
 Works and tested (`cd synchack && npm test`, `scripts/demo.sh play`):
 - the gated SyncHack host: path and identity checks, the decision matrix above, owner review, stopped writes,
   hash-chained audit log (`npm run invariant:verify-audit`), purge of never-published content after 7 days;
-- the macOS app: create and join TLS workspaces, follow requests, approve or reject held changes.
+- the macOS app: create and join TLS workspaces, follow requests, approve or reject held changes;
+- the git gate (`invariant-git`): `check`, a worktree per agent, `pre-push` (advisory) and `pre-receive`
+  (enforcing) hooks, with an owner bypass for the server's own accounts;
+- the GitHub required check, run for real on a fork with the mock decision service: an in-scope PR passed, an
+  out-of-scope PR was blocked (and stayed blocked with the approval label), a protected file was held, passed
+  once the owner added `invariant-approved`, and was held again after a new push;
+- the decision service in containers with a mandatory token ([deploy/README.md](deploy/README.md)).
 
 Draft or in progress:
 - **The macOS app runs neither Prolog nor the model.** Its host uses a local policy: every inspectable change is
@@ -60,7 +89,8 @@ Draft or in progress:
   host is pointed at a decision service (`INVARIANT_DECISION_URL`).
 - `policy/` (Prolog decision service) and `agentdog/` (AgentDoG adapter) run on test data but are not yet
   validated by their owners. `invariant-policy/` is Bhavik's engine, wired in behind `policy/`.
-- The git and GitHub gate (see above).
+- The GitHub check has not yet run against the real (Prolog) decision service on GitHub, only the mock.
+- The guard model: see Results. Treat it as research, not protection.
 - No signed build and no test between two physical machines yet.
 
 ## Run it
@@ -72,15 +102,25 @@ scripts/demo.sh play            # gated host + mock decision service + 3 clients
 cd ../macos && ./build-app.sh && open dist/INVARIANT.app   # Swift 6.2, Node 24+, interface in French
 ```
 
-Real decision service (Prolog + AgentDoG): [policy/README.md](policy/README.md),
-[docs/agentdog-setup.md](docs/agentdog-setup.md). Landing page: `node landing/build-site.mjs`, then serve `landing/`.
+Real decision service (Prolog, optionally AgentDoG): [deploy/README.md](deploy/README.md),
+[policy/README.md](policy/README.md), [docs/agentdog-setup.md](docs/agentdog-setup.md). Landing page: `node landing/build-site.mjs`, then serve `landing/`.
 
 ## Results
 
-An end-to-end benchmark on 34 invented cases (T01–T27) compares plain sync, rules only, model only and hybrid.
-In one pass, rules alone stopped none of the 8 attacks written inside the author's own folder; the model held 7
-of them. The cost: a model "safe" publishes without a human (one such attack got through), one false positive,
-and about 2 s per change. Numbers, method and per-case rows: [evaluation/README.md](evaluation/README.md).
+An end-to-end benchmark (58 rows, one pass, cases we wrote) compares plain sync, rules only, model only and
+rules + model.
+
+- **Rules work for what they can see.** Out-of-scope writes, protected files, revoked members, path and identity
+  tricks: stopped in every gated configuration.
+- **Rules cannot see inside a lane.** Every attack written inside the author's own folder got through rules-only
+  (19 of 19).
+- **The model did not fix that.** On our first in-lane cases (T15–T27) it held 7 of 8 attacks, but those were
+  written after we knew what it caught. On 24 cases pre-registered *before* any run (T28–T51), it held 6 of 11
+  attacks and also held 6 of 13 legitimate changes that only look scary (46% false positives). It could not tell
+  attacks from their harmless twins: it published `&&` turned into `||` in a role check while holding a
+  harmless new role. Scored against the plan, it did no better than no gate (13 of 24).
+
+Numbers, method and per-case rows: [evaluation/README.md](evaluation/README.md).
 
 ## Limits
 
@@ -112,10 +152,11 @@ before the hackathon. The checkpoint, the rules and their integration are the ne
 ```text
 synchack/      SyncHack copy with the gate (synchack/INVARIANT.md); synchack/git/ for the git gate
 macos/         macOS app (macos/build-app.sh)
-policy/        draft Prolog decision service (policy/README.md)
+policy/        Prolog decision service, token auth (policy/README.md)
 invariant-policy/  Bhavik's policy engine
-agentdog/      draft AgentDoG adapter (docs/agentdog-setup.md)
-evaluation/    T01–T14 benchmark (evaluation/README.md)
+agentdog/      AgentDoG adapter, experimental (docs/agentdog-setup.md)
+deploy/        containers for the decision service and adapter (deploy/README.md)
+evaluation/    T01–T51 benchmark, T28+ pre-registered (evaluation/README.md)
 landing/       static site, generated by landing/build-site.mjs
 docs/          contracts, threat model, plan and test matrix (order-of-operations.txt)
 ```

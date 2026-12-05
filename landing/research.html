@@ -46,7 +46,7 @@
           </dl>
         </div>
         <div class="research-details">
-          <details open><summary>What works today<span aria-hidden="true"></span></summary><p>The gated SyncHack host, the owner review, stopped writes, the hash-chained audit log and the macOS app (create and join TLS workspaces, follow requests, approve or reject). Tests in synchack/test/.</p></details><details open><summary>Drafts and work in progress<span aria-hidden="true"></span></summary><p>The Prolog rules service and the AgentDoG adapter run on test data but are not yet validated by their owners, and the macOS app does not start them. The git and GitHub gate is being built.</p></details><details ><summary>Scope of the checkpoint<span aria-hidden="true"></span></summary><p>It covers changes that go through the host or the gated git remote. Direct NAS access, local commands and reads are outside it. It assumes a trusted host.</p></details>
+          <details open><summary>What works today<span aria-hidden="true"></span></summary><p>The gated SyncHack host, owner review, stopped writes, the hash-chained audit log and the macOS app. The git gate: invariant-git check, a worktree per agent, client and server hooks. The required GitHub check, run on GitHub with the mock decision service: allowed, blocked, held, approved by the owner, held again after a new push. The decision service in containers with a mandatory token.</p></details><details open><summary>Drafts and work in progress<span aria-hidden="true"></span></summary><p>The Prolog rules service and the AgentDoG adapter are not yet validated by their owners, and the macOS app does not start them. The GitHub check has not yet run against the real rules service on GitHub. The guard model is research, not protection.</p></details><details ><summary>Scope of the checkpoint<span aria-hidden="true"></span></summary><p>It covers changes that go through the host or the gated git remote. Direct NAS access, local commands and reads are outside it. It assumes a trusted host.</p></details>
         </div>
       </div>
     </section>
@@ -55,7 +55,7 @@
       <div class="frame section">
         <div class="section-intro on-dark">
           <h2 id="results-title">Results.</h2>
-          <p>A small end-to-end benchmark on invented cases compares plain sync, rules only, model only and both. It is being re-run; the current numbers, method and per-case rows are in the evaluation README.</p>
+          <p>Rules stopped every out-of-lane write, protected file and identity trick we tried, and none of the attacks written inside an agent’s own lane. The guard model did not fix that: on cases pre-registered before any run, it did about as well as no gate. Numbers, method and per-case rows are in the evaluation README.</p>
         </div>
         <a class="text-link on-dark" href="https://github.com/derka1385/invariant/blob/main/evaluation/README.md">Read evaluation/README.md <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"/></svg></a>
       </div>

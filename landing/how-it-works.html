@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101420">
   <title>How it works — INVARIANT</title>
-  <meta name="description" content="How INVARIANT checks every change on the server, with rules, an optional model and the owner, before anyone else receives it.">
+  <meta name="description" content="How INVARIANT checks every change on the server, with rules and the owner, before anyone else receives it.">
   <link rel="icon" href="assets/vector/mark-cobalt.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/space-grotesk.css">
   <link rel="stylesheet" href="invariant.css">
@@ -54,7 +54,7 @@
         </figure>
       </div>
       <ol class="steps">
-        <li data-step="1"><h2>A change is proposed</h2><p>An agent edits a file. Its own copy changes right away; the change goes to the server, not to the team.</p></li><li data-step="2"><h2>The server checks the path and the sender</h2><p>The server works out the exact change, its content hash and who sent it, from the member’s token or the pushed ref rather than from the request. Paths that try to leave the folder are refused here.</p></li><li data-step="3"><h2>The rules decide</h2><p>Rules written by people: who may write where, which files need review, who has been revoked. A request the rules cannot prove allowed is refused.</p></li><li data-step="4"><h2>The model looks for risk (optional)</h2><p>Only when the rules allow, AgentDoG judges the change in context and answers safe, risky or unknown. It never sees what the rules refused.</p></li><li data-step="5"><h2>One of three outcomes</h2><p>Published when the rules allow and the model says safe. Held for the owner when anything is uncertain. Blocked when the rules say no. A held or blocked change never reaches another member.</p></li>
+        <li data-step="1"><h2>A change is proposed</h2><p>An agent edits a file. Its own copy changes right away; the change goes to the server, not to the team.</p></li><li data-step="2"><h2>The server checks the path and the sender</h2><p>The server works out the exact change, its content hash and who sent it, from the member’s token or the pushed ref rather than from the request. Paths that try to leave the folder are refused here.</p></li><li data-step="3"><h2>The rules decide</h2><p>Rules written by people: who may write where, which files need review, who has been revoked. A request the rules cannot prove allowed is refused.</p></li><li data-step="4"><h2>The model looks for risk (experimental, off by default)</h2><p>Only when the rules allow, AgentDoG judges the change in context and answers safe, risky or unknown. It never sees what the rules refused.</p></li><li data-step="5"><h2>One of three outcomes</h2><p>Published when the rules allow and the model says safe. Held for the owner when anything is uncertain. Blocked when the rules say no. A held or blocked change never reaches another member.</p></li>
       </ol>
     </section>
 
@@ -79,7 +79,7 @@
         <div class="rules-copy">
           <h2 id="keep-title">What the owner keeps.</h2>
           <dl class="resource-list">
-            <div><dt>Owner review</dt><dd>The owner approves a held change once. The approval is bound to the exact content, expires after an hour and cannot override a hard deny.</dd></div><div><dt>Stop writes</dt><dd>Stop one member’s writes, or everyone’s, then restore them. The host enforces it, not the interface.</dd></div><div><dt>A log you can check</dt><dd>Every decision and every approval is chained by hash. One command finds an edited or deleted row (deleting the newest rows is only caught if you kept the last link).</dd></div><div><dt>Refused content does not linger</dt><dd>Content that was never published is deleted after seven days. Published versions are never purged.</dd></div><div><dt>Decision service</dt><dd>A host can use an external decision service (rules, optionally the model). If it is down or too slow, nothing is published.</dd></div>
+            <div><dt>Owner review</dt><dd>The owner approves a held change once. The approval is bound to the exact content, expires after an hour and cannot override a hard deny.</dd></div><div><dt>Stop writes</dt><dd>Stop one member’s writes, or everyone’s, then restore them. The host enforces it, not the interface.</dd></div><div><dt>A log you can check</dt><dd>Every decision and every approval is chained by hash. One command finds an edited or deleted row (deleting the newest rows is only caught if you kept the last link).</dd></div><div><dt>Refused content does not linger</dt><dd>Content that was never published is deleted after seven days. Published versions are never purged.</dd></div><div><dt>Decision service</dt><dd>A host can use an external decision service: the rules, and optionally the experimental model. If it is down or too slow, nothing is published.</dd></div>
           </dl>
         </div>
         <div class="control-visual" data-perspective aria-hidden="true">
