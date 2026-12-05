@@ -198,6 +198,21 @@ pas toucher l'app que Codex faisait tourner.
 la démo : les 7 vérifications de `demo.sh play` passent, et le journal affiche les 7 décisions
 (captures `app-after/`).
 
+### Contrôle à 09:20, après tout le travail de la nuit
+
+App reconstruite depuis `macos/` (`macos/build-app.sh`), lancée sur `synchack/scripts/demo.sh start` avec des
+ports à part (hôte 18788, faux service 18112) et un dossier temporaire, via `INVARIANT_CONNECTION` pour ne pas
+toucher à `~/.invariant-admin.json`. La copie testée porte un autre identifiant (`local.invariant.macos.night`)
+pour ne pas se mélanger avec l'app de Codex. Changements inventés faits par alice : une modification dans
+`frontend/` (autorisée), une dans `backend/` (bloquée), un `package.json` et un contenu marqué « risky »
+(en revue). Seule la modification autorisée est arrivée chez bob.
+
+Captures `app-check-0925/` : les 6 décisions apparaissent avec membre et heure ; la revue montre le diff
+coloré, « Approve and publish » / « Reject » et l'expiration ; le refus montre `Deny · scope.write` ; le service
+est bien affiché « MOCK ». Restent vrais : le mélange français/anglais (une partie des textes est dans
+`DecisionEvent.swift`, que je ne touche pas) et, nouveau constat, une décision autorisée ne montre pas son diff
+(seules les revues l'affichent).
+
 ## Pour fusionner avec le travail de Codex
 
 - Landing : `landing/` contient maintenant la version de Codex (08:20) plus mes corrections. Si Codex a encore
