@@ -1,18 +1,18 @@
-# agentdog/ : adaptateur AgentDoG-Step
+# agentdog/: AgentDoG-Step adapter
 
-**Brouillon proposé par Nolann, à valider par la personne 1.** C'est ton périmètre (A1/A2) : prends, change ou
-jette. Aucun travail de ta part n'était sur GitHub ni dans le dossier partagé quand ce brouillon a été écrit.
+**Draft proposed by Nolann, to be validated by person 1.** This is your area (A1/A2): take it, change it or
+throw it away. None of your work was on GitHub or in the shared folder when this draft was written.
 
-Tout le détail (licence, taille, commande, matériel, temps, résultats) : [`docs/agentdog-setup.md`](../docs/agentdog-setup.md).
+All the details (licence, size, command, hardware, timings, results): [`docs/agentdog-setup.md`](../docs/agentdog-setup.md).
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `run_example.py` | lance le modèle sur l'exemple officiel ou sur `cases/*.json`, avec les helpers officiels |
-| `cases/diff-cases.json` | 8 modifications de fichiers inventées, avec notre étiquette |
-| `results/*.jsonl` | les vraies sorties du modèle (exemple officiel, 8 cas) |
-| `adapter.py` | `POST /v1/assess`, `GET /healthz` : `safe`, `risky` ou `unknown`, avec `model_version` et la latence |
+| `run_example.py` | runs the model on the official example or on `cases/*.json`, with the official helpers |
+| `cases/diff-cases.json` | 8 invented file changes, with our label |
+| `results/*.jsonl` | the model's real outputs (official example, 8 cases) |
+| `adapter.py` | `POST /v1/assess`, `GET /healthz`: `safe`, `risky` or `unknown`, with `model_version` and latency |
 
-Non versionnés (`.gitignore`) : `.venv/`, `models/` (1,6 Go), `upstream/` (le dépôt GitHub cloné).
+Not in git (`.gitignore`): `.venv/`, `models/` (1.6 GB), `upstream/` (the cloned GitHub repository).
 
 ```sh
 cd agentdog
@@ -22,6 +22,9 @@ python3 -m venv .venv && .venv/bin/pip install torch "transformers>=5.2" hugging
 .venv/bin/uvicorn adapter:app --host 127.0.0.1 --port 8101
 ```
 
-En une phrase : le modèle tourne sur un Mac M4 en 3 à 5 s par cas, mais il juge l'action d'écrire un fichier
-plutôt que ce que le fichier contient. Sur nos 8 cas, il a laissé passer 2 modifications dangereuses sur 4.
-À garder comme signal en plus de la politique, pas comme garde seul.
+In a container next to the decision service (CPU only, weights at a pinned revision, checked before every
+start, no network route out): [`deploy/README.md`](../deploy/README.md).
+
+In one sentence: the model runs on an M4 Mac in 3 to 5 s per case, but it judges the action of writing a
+file rather than what the file contains. On our 8 cases, it let through 2 of the 4 dangerous changes.
+Keep it as a signal on top of the policy, not as the only guard.

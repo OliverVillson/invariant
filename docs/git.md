@@ -65,11 +65,16 @@ make itself owner. Commit it and protect the branch (step 3) before agents start
 
 ### 2. Give the workflow the decision service
 
+Run the decision service where the workflow can reach it: [`deploy/README.md`](../deploy/README.md) has the
+containers (decision service, AgentDoG adapter on an internal network), the token, HTTPS with Caddy, the
+rules-only option without the adapter, and the self-hosted runner alternative.
+
 In the repository's **Settings > Secrets and variables > Actions**, add:
 
 - `INVARIANT_DECISION_URL`: the decision service, e.g. `https://invariant.example.com` (it must be reachable
-  from GitHub's runners, or use a self-hosted runner).
-- `INVARIANT_API_TOKEN`: if the service requires a bearer token.
+  from GitHub's runners over HTTPS, or use a self-hosted runner next to it).
+- `INVARIANT_API_TOKEN`: the service's bearer token. The deployed service (`INVARIANT_REQUIRE_TOKEN=1`)
+  refuses every request without it.
 
 Without the URL the check fails closed: every pull request is blocked.
 
