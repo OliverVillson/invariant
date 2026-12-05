@@ -3,12 +3,20 @@ import SwiftUI
 struct DecisionDetail: View {
     let event: DecisionEvent
     let host: Host
+    var compact = false
     @State private var confirmApprove = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                header
+                if compact {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(event.fileName).font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
+                        Text(event.path).font(.callout.monospaced()).foregroundStyle(Brand.muted).textSelection(.enabled)
+                    }
+                } else {
+                    header
+                }
                 explanation
                 if let pending = event.pending {
                     review(pending)
@@ -92,50 +100,50 @@ struct DecisionDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             if let diff = pending.diff {
                 ScrollView {
-                    Text(diff.isEmpty ? AttributedString("(no line changes)") : colored(diff))
+                    Text(diff.isEmpty ? AttributedString("Aucune ligne modifiée") : colored(diff))
                         .font(.system(.callout, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
                 }
-                .frame(maxHeight: 220)
+                .frame(minHeight: 54, maxHeight: 156)
                 .fixedSize(horizontal: false, vertical: true)
                 .background(Brand.surface, in: RoundedRectangle(cornerRadius: 7))
-                .accessibilityLabel("Proposed change")
+                .accessibilityLabel("Contenu proposé")
             } else {
-                Label("This content is binary or too large to show. Approve only if you checked it on the author's machine.", systemImage: "eye.slash")
+                Label("Ce contenu ne peut pas être affiché ici. Vérifie-le sur le Mac de l’auteur avant de l’approuver.", systemImage: "eye.slash")
                     .foregroundStyle(Brand.muted)
             }
 
             if host.overview?.admin != true {
-                Text("Only the project admin can answer this review.")
+                Text("Le responsable de l’espace peut répondre à cette demande.")
                     .foregroundStyle(Brand.muted)
             } else {
                 if event.groupSize > 1 {
-                    Text("This is a rename: your answer applies to both halves.")
+                    Text("Ta décision s’applique aux deux opérations du renommage.")
                         .foregroundStyle(Brand.muted)
                 }
                 if !pending.approvable {
-                    Text("It conflicts with another change, so it cannot be approved here.")
+                    Text("Cette modification est en conflit. Résous le conflit avant de l’approuver.")
                         .foregroundStyle(Brand.muted)
                 }
                 HStack(spacing: 10) {
-                    Button("Approve and publish") { confirmApprove = true }
+                    Button("Approuver et publier") { confirmApprove = true }
                         .buttonStyle(.borderedProminent)
-                        .disabled(!pending.approvable || host.busy)
-                    Button("Reject", role: .destructive) { Task { await host.reject(pending.event) } }
-                        .disabled(host.busy)
+                        .disabled(!pending.approvable || host.busy || host.problem != nil)
+                    Button("Rejeter", role: .destructive) { Task { await host.reject(pending.event) } }
+                        .disabled(host.busy || host.problem != nil)
                     Spacer()
-                    Text("Expires \(Date(timeIntervalSince1970: pending.expires / 1000), format: .dateTime.hour().minute())")
+                    Text("Expire à \(Date(timeIntervalSince1970: pending.expires / 1000), format: .dateTime.hour().minute())")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Brand.muted)
                 }
             }
         }
-        .confirmationDialog("Publish \(event.fileName) to everyone?", isPresented: $confirmApprove) {
-            Button("Approve and publish") { Task { await host.approve(pending.event) } }
+        .confirmationDialog("Publier \(event.fileName) pour tous les membres ?", isPresented: $confirmApprove) {
+            Button("Approuver et publier") { Task { await host.approve(pending.event) } }
         } message: {
-            Text("The change from \(event.actor) is written to every member's folder.")
+            Text("La modification de \(event.actor) sera envoyée aux dossiers des membres.")
         }
     }
 
@@ -153,8 +161,8 @@ struct DecisionDetail: View {
 
     private var evidence: some View {
         HStack(alignment: .top, spacing: 1) {
-            evidenceField("Policy", value: event.policyVerdict, note: event.policyRule)
-            evidenceField("Risk assessment", value: event.detectorVerdict, note: "\(event.detectorModel) · advisory")
+            evidenceField("Règle de partage", value: event.policyVerdict, note: event.policyRule)
+            evidenceField("Évaluation du risque", value: event.detectorVerdict, note: event.detectorModel)
         }
         .padding(1)
         .background(Brand.rule)
@@ -181,15 +189,15 @@ struct DecisionDetail: View {
 
     private var context: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Text("Change details")
+            Text("Détails de la modification")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             Divider().overlay(Brand.rule)
             Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 10) {
-                contextRow("Member", value: event.actor)
-                contextRow("Recorded", value: event.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-                contextRow("Latency", value: event.latency.map { "\($0) ms" } ?? "not reported")
-                contextRow("Event", value: event.id)
+                contextRow("Membre", value: event.actor)
+                contextRow("Reçue", value: event.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                contextRow("Durée", value: event.latency.map { "\($0) ms" } ?? "Non renseignée")
+                contextRow("Événement", value: event.id)
             }
         }
         .foregroundStyle(Brand.ink)

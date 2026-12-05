@@ -35,6 +35,16 @@ brouillons, avec en tête « Brouillon proposé par Nolann, à valider par … �
   compilait pas à ce moment-là ; mes changements portent sur la version du dépôt.
 - `GET /members` ne renvoie pas `member_key` aux clients : seul l'hôte le connaît et l'envoie au service.
 
+### Fusion avec le travail de l'équipe (5 décembre, 09:30)
+
+L'état du dossier partagé (travail de Codex : espaces natifs TLS, suivi des requêtes pour le manager, politique
+locale sans service externe, app en français, landing INVARIANT) a été commité sur `main` (`a77d0d5`), puis
+fusionné avec `night/person3`. Conflits réglés en gardant les deux côtés : `store.ts` (`member_key` + suivi des
+requêtes), `.gitignore`, README et `synchack/INVARIANT.md` (statut réécrit), `DecisionDetail.swift` (textes
+français de Codex + diff coloré). Landing : ma version (copie de 08:20 + corrections), le dossier partagé n'ayant
+pas changé depuis. Après fusion : 113 tests sur 113, typecheck OK, app macOS compilée, Prolog 25/25, API de
+décision OK, compte web 4/4.
+
 ### Ce qui reste ouvert
 
 - **À valider par leurs propriétaires** : `policy/` (Bhavik) et `agentdog/` (personne 1).

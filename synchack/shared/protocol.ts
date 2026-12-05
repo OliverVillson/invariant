@@ -66,6 +66,27 @@ export interface Member {
   owner?: boolean // created the project: can remove teammates
 }
 
+export type WorkspaceRequestKind = 'changes' | 'upload' | 'download' | 'inventory' | 'history'
+export type WorkspaceRequestTarget = 'gate' | 'database' | 'storage'
+
+/** An authenticated sync request. Route metadata only, without URLs, bodies or content identifiers. */
+export interface WorkspaceRequest {
+  id: string
+  memberID: string
+  actor: string
+  kind: WorkspaceRequestKind
+  target: WorkspaceRequestTarget
+  startedAt: number
+  finishedAt: number | null // null while the response is still in flight
+  status: number | null // null when in flight or disconnected before a complete response
+}
+
+export interface WorkspaceTracking {
+  requests: WorkspaceRequest[]
+  storage: { usedBytes: number; quotaBytes: number }
+  retained: number // maximum number of completed requests kept per workspace
+}
+
 export type ServerMsg =
   | { type: 'hello'; seq: number; heads: Head[]; conflicts: Conflict[]; members: Member[] }
   | { type: 'change'; head: Head }

@@ -325,7 +325,10 @@ export class Gate {
       members: this.store.members(me.project).map(m => ({ device: m.device, name: m.name, owner: m.owner, suspended: !!this.db.prepare('select 1 from suspended where project = ? and device = ?').get(me.project, m.device) })),
       pending: this.pending(me.project, own),
       events: this.decisions(me.project, own),
-      answers: this.db.prepare("select at, admin, action, outcome, event_id from approvals where project = ? and (? or action in ('stop', 'restore')) order by id desc limit 100").all(me.project, admin ? 1 : 0),
+      answers: this.db.prepare(`select a.at, a.admin, a.action, a.outcome, a.event_id
+        from approvals a where a.project = ? and (? or a.action in ('stop', 'restore') or exists (
+          select 1 from decisions d where d.project = a.project and d.event_id = a.event_id and d.device = ?
+        )) order by a.id desc limit 100`).all(me.project, admin ? 1 : 0, me.device),
     }
   }
 

@@ -43,7 +43,17 @@ Clients point at the gated host with `SYNCHACK_SERVER=http://<host>:8788`, and u
 
 ## Security Center (macOS app)
 
-Once a project exists on the gated host, on the Mac of its creator:
+For a native workspace, open INVARIANT and choose **Créer un espace** or **Rejoindre un espace**.
+The host's invitation identifies the TLS server. The owner can follow workspace requests under
+**Suivi de l’espace** and approve, reject or suspend writes under **Modifications**.
+The App can ship with its Node runtime by setting `INVARIANT_NODE_DISTRIBUTION` to an official Node.js
+distribution root (containing `bin/node` and `LICENSE`) when running `macos/build-app.sh`.
+
+Without `INVARIANT_DECISION_URL`, the native host holds inspectable changes for the owner and blocks
+unreviewable changes, including binary or oversized diffs and conflicts. The local policy does not run
+a detector. If configured, the external service remains mandatory and its failure blocks publication.
+
+For a host managed through the CLI, on the workspace creator's Mac:
 
 ```sh
 SYNCHACK_HOME=<the creator's SYNCHACK_HOME> npm run invariant:admin [projectName]
@@ -106,14 +116,15 @@ Mock rules: `admin` writes anywhere, `alice` in `frontend/`, `bob` in `backend/`
 
 ## Not done yet
 
-- The Prolog service and the AgentDoG adapter are drafts by Nolann, not yet validated by their owners.
-  Under the current contract a Prolog-only service publishes nothing (no detector verdict means review).
+- The Prolog service (`policy/`) and the AgentDoG adapter (`agentdog/`) are drafts by Nolann, not yet validated by
+  their owners, and not yet started by the native app. Under the current contract a Prolog-only service publishes
+  nothing (no detector verdict means review).
 - A test between two physical machines.
 - The Security Center is macOS only.
 
 ## Limits
 
-- Plain HTTP: synthetic data, trusted network only.
+- CLI host launched without TLS: use synthetic data on trusted networks. Native hosts use TLS.
 - Renames are linked when the content is identical; a rename that also edits the file is judged as two changes.
   A refused half is remembered for 10 minutes.
 - A held change stays in the author's folder and is judged again after a reconnect.

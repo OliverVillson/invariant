@@ -305,6 +305,9 @@ test('T05/T13 the admin approves a review: published once, in the author’s nam
     await assert.rejects(act(t.admin, 'approve', { event: p.event }), /409/, 'single use')
     assert.equal(t.history('frontend/app.ts').length, 2)
     assert.equal((await overview(t.admin)).pending.length, 0)
+    assert.ok((await overview(t.alice)).answers.some((entry: { event_id: string; outcome: string }) =>
+      entry.event_id === p.event && entry.outcome === 'published'))
+    assert.ok(!(await overview(t.bob)).answers.some((entry: { event_id: string }) => entry.event_id === p.event))
   }))
 
 test('a rejected change stays rejected when it is sent again', () =>
