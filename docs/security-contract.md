@@ -30,12 +30,18 @@ The host reads `event_id`, `decision`, `reason`, `policy.verdict` and `detector.
 |---|---|
 | timeout (15 s), HTTP error, other `event_id`, unknown `decision` | block |
 | `decision: allow` without `policy.verdict: allow` | block |
-| `decision: allow` without `detector.verdict: safe` | review |
+| `decision: allow` without `detector.verdict: safe` | review (rules-only mode: `not_run` is `allow`, see below) |
 | `decision: allow` with `diff: null` | review |
 | `review` / `block` | nothing is published |
 | `allow` otherwise | commit, if the file and membership are still what was judged |
 
-So `detector.verdict: not_run` never publishes: a Prolog-only configuration needs a change here, to be agreed.
+By default `detector.verdict: not_run` never publishes. **Rules-only mode:** with
+`INVARIANT_REQUIRE_DETECTOR=0` on the host (read on every decision; default `1`), `decision: allow` with
+`policy.verdict: allow` and `detector.verdict: not_run` is `allow`. Any other non-`safe` detector verdict
+(`risky`, `unknown`, `error`, anything else) is still review. The decision service (`policy/service.py`) takes the
+same variable: with it at `0` and no detector configured, it answers `allow` on a policy allow. Both sides must
+agree, otherwise the host turns the service's `review` or `allow` into review. Spec: `docs/git-gate-contract.md`,
+"Rules-only mode".
 
 ## Also called on the service
 
