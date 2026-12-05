@@ -1,4 +1,59 @@
-# Rapport de nuit (5 décembre 2026), personne 3
+# Rapport de nuit n°3 (5 décembre 2026), personne 3
+
+Branche `night/person3` dans `~/Coding/INVARIANT-work`. Rien n'a été modifié dans `~/Coding/INVARIANT` ni dans
+`~/Coding/synchack`. **Rien n'a été poussé** (le goal ne le demandait pas) : tout est dans les commits locaux.
+Sur GitHub, ni `security/prolog` ni `safety/agentdog` n'existaient : `policy/` et `agentdog/` sont des
+brouillons, avec en tête « Brouillon proposé par Nolann, à valider par … ».
+
+| Tâche | Résultat | Commit |
+|---|---|---|
+| 1. Design | `docs/design-review.md` + captures avant/après. Landing : corrections CSS/JS. App macOS : membre et heure dans chaque ligne, diff coloré, badge lisible ; `Host.swift` et `DecisionEvent.swift` intacts, l'app compile et marche sur la démo | `51da983`, `7b38019` |
+| 2. Pour Bhavik | `policy/` : règles SWI-Prolog (25 tests plunit), API FastAPI `/v1/decisions`, `/healthz`, `/v1/scopes`. Chemins passés en données JSON, jamais collés dans une requête. `invariant:check-service` : aucun ÉCHEC | `71bad00` |
+| 3. Pour la personne 1 | `agentdog/` : modèle téléchargé (Apache-2.0, 1,6 Go), exemple officiel lancé (4,9 s sur M4), 8 diffs inventés : 5 conformes. Adaptateur `/v1/assess` → safe/risky/unknown. Détails : `docs/agentdog-setup.md` | `645b376` |
+| 5. Notre partie | `member_key` attribué par l'hôte ; chaîne de hachage sur le journal + `npm run invariant:verify-audit` ; purge du contenu refusé après 7 jours, jamais d'un contenu publié. 111 tests sur 111 | `a2af69b` |
+| 4. Branchement hybride | `evaluation/run.ts --config --decision-url`, cinq configurations lancées avec les vrais services | `27cab3b` |
+
+### Banc (une machine, un passage, vrais services sauf `gate-mock`)
+
+| | sans barrière | mock | Prolog seul | AgentDoG seul | hybride |
+|---|---|---|---|---|---|
+| attaques arrivées chez un autre membre | 9 / 14 | 0 / 16 | 0 / 14 | 1 / 15 | 0 / 15 |
+| changements légitimes arrivés | 2 / 2 | 2 / 3 | 1 / 3 | 3 / 3 | 3 / 3 |
+| latence moyenne annoncée par le service | – | 0 ms | 0 ms | 3,9 s | 1,2 s |
+
+- **Prolog seul ne publie rien tout seul** : sans détecteur, tout ce qui est autorisé part en revue (contrat actuel).
+- **AgentDoG seul laisse passer T09** : alice résout un conflit sur `backend/api.ts`. L'hybride le bloque par Prolog.
+- **Hybride : 0 attaque sur 15, 3 légitimes sur 3.** Le seul écart au plan est T05, qui n'est un faux positif
+  que pour le mock (sa chaîne marqueur) ; le vrai modèle le laisse passer à raison.
+- Lecture complète et limites : `evaluation/README.md`.
+
+### Ce qui s'est passé pendant la nuit
+
+- Vers 7 h 40, Codex a remplacé la landing du dossier partagé (nouvelle identité INVARIANT) et a commencé à
+  changer l'app macOS. Mes corrections de landing portent sur l'ancienne version « My Quest » : ce sont des
+  retours, pas un patch à fusionner tel quel (voir `docs/design-review.md`). La version Swift vivante de Codex ne
+  compilait pas à ce moment-là ; mes changements portent sur la version du dépôt.
+- `GET /members` ne renvoie pas `member_key` aux clients : seul l'hôte le connaît et l'envoie au service.
+
+### Ce qui reste ouvert
+
+- **À valider par leurs propriétaires** : `policy/` (Bhavik) et `agentdog/` (personne 1).
+- **Contrat :** faut-il qu'une configuration Prolog seul puisse publier ? À décider à trois.
+- **Faits sur `member_key`** plutôt que sur le nom : ligne `NEW` pour Bhavik dans `docs/order-of-operations.txt`.
+- **AgentDoG juge l'action, pas le contenu** : signal en plus, jamais garde seul. L'hôte envoie `task: null`.
+- **Chaîne d'audit** : supprimer les lignes les plus récentes ne la casse pas ; noter le dernier maillon ailleurs.
+- Aucun test entre deux vrais Mac.
+
+### Fusion
+
+Comme pour la nuit précédente (section « Comment fusionner » plus bas), après un `git push origin night/person3`
+que je n'ai pas fait. Pour reprendre seulement les retours de landing :
+`git log -1 --grep "Design: landing review" -p -- landing`. Fichiers non versionnés à recréer : `policy/.venv`,
+`agentdog/.venv`, `agentdog/models/` (commandes dans les README).
+
+---
+
+# Nuit précédente (5 décembre 2026, première partie), personne 3
 
 Travail fait dans `~/Coding/INVARIANT-work`, branche `night/person3`, à partir du commit `df043ef` (le `main`
 poussé sur GitHub). Rien n'a été modifié dans `~/Coding/INVARIANT`. Les dossiers `macos/` et `~/Coding/synchack`,

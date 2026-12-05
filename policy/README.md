@@ -69,6 +69,10 @@ Le détecteur n'est appelé **que si la politique autorise** : il ne voit jamais
 il ne peut pas transformer un refus en autre chose. Chaque réponse dit qui a décidé (`decided_by` : `prolog`
 ou `prolog+agentdog`).
 
+`INVARIANT_POLICY=off` sert **uniquement au banc** (configuration « AgentDoG seul ») : Prolog n'est pas
+appelé, la politique répond `allow` avec la règle `policy.off (agentdog-only benchmark)`, `policy_version` vaut
+`off` et `decided_by` vaut `agentdog`. Jamais pour une vraie équipe.
+
 `policy_version` est un hachage de `policy.pl` et du fichier de faits. Il ne change que si l'un des deux
 change : l'hôte peut donc revérifier une approbation humaine. Les faits sont chargés au démarrage :
 redémarrer le service après les avoir modifiés.
@@ -79,7 +83,9 @@ redémarrer le service après les avoir modifiés.
   et le contrat de l'hôte fait de même). Si on veut un mode « Prolog seul » qui publie, il faut le décider
   ensemble et changer le contrat.
 - **Le membre est reconnu par son nom.** Les faits parlent de `alice` : c'est le nom choisi à l'arrivée.
-  Voir `member_key` dans le rapport de nuit.
+  L'hôte envoie maintenant aussi `member_key` (`mk_…`, attribué par l'hôte, impossible à choisir) : le service
+  l'accepte mais ne s'en sert pas encore. Écrire les faits sur cette clé est plus sûr (voir
+  `docs/security-contract.md`).
 - **Faits figés au démarrage.** Révoquer un membre demande d'éditer le fichier et de redémarrer. Une interface
   d'administration (B2) reste à faire.
 - `/v1/scopes` liste aussi les membres révoqués (affichage seulement).

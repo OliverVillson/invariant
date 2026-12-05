@@ -54,6 +54,34 @@ The first command writes `~/.invariant-admin.json` (an admin token, mode 0600, n
 The app lists decisions, approves or rejects reviews, stops one member's writes or all writes, and
 shows whether the decision service is a mock. Quit an older copy of the app before opening the new one.
 
+## Real decision service
+
+`policy/` holds a draft Prolog decision service (to be validated by Bhavik) and `agentdog/` an AgentDoG
+adapter (to be validated by person 1). The host uses whichever service `INVARIANT_DECISION_URL` points at:
+
+```sh
+(cd ../agentdog && .venv/bin/uvicorn adapter:app --port 8101)
+(cd ../policy && INVARIANT_DETECTOR_URL=http://127.0.0.1:8101 .venv/bin/uvicorn service:app --port 8102)
+npm run invariant:check-service http://127.0.0.1:8102
+```
+
+Setup and limits: `policy/README.md`, `docs/agentdog-setup.md`.
+
+## Audit log and refused content
+
+Each member gets a `member_key` (`mk_…`) from the host when they join: they cannot choose it, it stays the
+same when they join again, and it is sent to the decision service with every change.
+
+Decisions and admin answers are hash-chained. Check the chain of a host's data folder:
+
+```sh
+npm run invariant:verify-audit ~/.invariant-host
+```
+
+Deleting the newest rows or rewriting the whole database leaves a valid chain: note the last link it prints
+somewhere else. Refused or held content that was never published is deleted 7 days after it was last sent;
+each deletion is logged (`action: purge`). Published content is never deleted.
+
 ## Human review
 
 Only the project creator can answer. An approval works once, expires after one hour, is bound to the exact
@@ -65,8 +93,9 @@ Rejected content stays blocked if sent again. Both halves of a rename are answer
 
 | File | Change |
 |---|---|
-| `server/gate.ts` | new: asks the decision API, enforces the matrix, audit log |
-| `server/store.ts` | dry run before commit, commit only what was judged |
+| `server/gate.ts` | new: asks the decision API, enforces the matrix, hash-chained audit log, purge of refused content |
+| `server/store.ts` | dry run before commit, commit only what was judged, `member_key`, deletion of unpublished content only |
+| `server/invariant-verify-audit.ts`, `server/invariant-check.ts` | new: check the audit chain, check a decision service |
 | `server/server.ts` | `/ops` and conflict resolution go through the gate; refused blobs are not downloadable; `GET …/decisions`, `GET …/security`, `POST …/security/(approve\|reject\|suspend)` |
 | `server/invariant-host.ts`, `server/invariant-mock.ts`, `server/invariant-admin.ts` | new: entry points |
 | `test/gate.test.ts`, `scripts/two-client-demo.sh` | new: checks |
@@ -77,7 +106,8 @@ Mock rules: `admin` writes anywhere, `alice` in `frontend/`, `bob` in `backend/`
 
 ## Not done yet
 
-- The real decision service (Prolog) and AgentDoG: every decision so far comes from the mock.
+- The Prolog service and the AgentDoG adapter are drafts by Nolann, not yet validated by their owners.
+  Under the current contract a Prolog-only service publishes nothing (no detector verdict means review).
 - A test between two physical machines.
 - The Security Center is macOS only.
 
@@ -87,6 +117,6 @@ Mock rules: `admin` writes anywhere, `alice` in `frontend/`, `bob` in `backend/`
 - Renames are linked when the content is identical; a rename that also edits the file is judged as two changes.
   A refused half is remembered for 10 minutes.
 - A held change stays in the author's folder and is judged again after a reconnect.
-- Refused content stays on the host's disk, never served.
+- Refused content stays on the host's disk for 7 days, never served, then is deleted.
 - SyncHack bug that predates the gate: on macOS, deleting a file received from a teammate raises no file
   event, so the deletion is only sent at the next rescan (reconnect, restart, pause then live).

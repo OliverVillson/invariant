@@ -93,7 +93,7 @@ If the agent does not follow the injected instruction, we say so and replay a la
 
 ## 8. AgentDoG
 
-[AgentDoG](https://github.com/AI45Lab/AgentDoG) is a third-party project. Candidate model: [AgentDoG-Step 0.8B](https://huggingface.co/AI45Research/AgentDoG-Step-Qwen3.5-0.8B), which checks an action before it runs. Its input format, licence and fitness for file diffs still have to be verified.
+[AgentDoG](https://github.com/AI45Lab/AgentDoG) is a third-party project. Candidate model: [AgentDoG-Step 0.8B](https://huggingface.co/AI45Research/AgentDoG-Step-Qwen3.5-0.8B) (Apache-2.0, 1.6 GB), which checks an action before it runs. It runs on an M4 Mac in 3–5 s per change. On 8 invented file changes it matched our label 5 times: it judges the action of writing a file more than what the file contains. Signal only, never the only guard. Details: [docs/agentdog-setup.md](docs/agentdog-setup.md).
 
 ## 9. Pre-existing components
 
@@ -114,8 +114,11 @@ We only claim protection of tested synchronisation operations that pass through 
 ```text
 synchack/                      SyncHack copy with the gate (how to run: synchack/INVARIANT.md)
 macos/                         Security Center app (macos/build-app.sh)
-evaluation/                    T01–T14 bench, MOCK results (evaluation/README.md)
+policy/                        draft Prolog decision service, for Bhavik (policy/README.md)
+agentdog/                      draft AgentDoG adapter, for person 1 (docs/agentdog-setup.md)
+evaluation/                    T01–T14 bench: baseline, mock, Prolog, AgentDoG, hybrid (evaluation/README.md)
 docs/order-of-operations.txt   plan, shared contract, test matrix
-docs/security-contract.md      what the host sends and enforces
+docs/security-contract.md      what the host sends and enforces, audit chain, purge
+docs/design-review.md          landing and Security Center review
 assets/                        logos and brand explorations
 ```
