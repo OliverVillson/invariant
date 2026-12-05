@@ -15,6 +15,8 @@ export interface DecisionRequest {
   member_id: string
   operation: 'create' | 'modify' | 'delete'
   path: string
+  /** `path` in lower case (NFC): the same file on a Mac. Policy rules should match on this. */
+  path_key: string
   base_version: string
   content_sha256: Hash | null // null for a delete
   diff: string | null // null: binary or too large to show whole
@@ -331,6 +333,7 @@ export class Gate {
       member_id: me.name,
       operation: w.to === null ? 'delete' : w.from === null ? 'create' : 'modify',
       path: w.path,
+      path_key: w.path.normalize('NFC').toLowerCase(),
       base_version: `v${w.version}`,
       content_sha256: w.to,
       diff,

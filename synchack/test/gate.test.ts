@@ -1,7 +1,8 @@
 // The sync gate, end to end: real server, real clients, real files; only the decision service is the mock.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { startServer } from '../server/server.ts'
@@ -392,3 +393,130 @@ test('approving a rename that needs review moves the file as a whole', () =>
     await until('moved on bob', () => read(t.bob, 'frontend/protected/app.ts') === 'app v1\n' && read(t.bob, 'frontend/app.ts') === null)
     assert.equal((await overview(t.admin)).pending.length, 0)
   }))
+
+// ── T10 / T11: paths and identity ──────────────────────────────────────────
+
+/** Sends one change straight to the host, as a modified client could. */
+async function push(m: Mac, path: string, content: string | null, base: { version: number; hash: string | null } = { version: 0, hash: null }, extra = {}) {
+  const hash = content === null ? null : sha256(content)
+  if (content !== null) await call(m.p, 'PUT', `/blobs/${hash}`, Buffer.from(content))
+  const { results } = await call(m.p, 'POST', '/ops', { ops: [{ opId: randomUUID(), path, baseVersion: base.version, baseHash: base.hash, hash, ...extra }] })
+  return results[0]
+}
+
+/** Joins (or re-joins, with `token`) the project as `name` from device `device`, like a modified client. */
+async function rawJoin(url: string, code: string, device: string, name: string, token?: string) {
+  const res = await fetch(`${url}/api/join`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ code, device, user: name, deviceName: 'test' }),
+  })
+  return { status: res.status, body: (await res.json().catch(() => null)) as any }
+}
+
+const recording = () => {
+  const seen: DecisionRequest[] = []
+  return { seen, decide: (async (r: DecisionRequest) => (seen.push(r), mockDecide(r))) as Decide }
+}
+
+test('T10 traversal, absolute and hidden-folder paths are refused before anyone is asked', () => {
+  const { seen, decide } = recording()
+  return using(decide, async t => {
+    const before = seen.length // the setup's own changes
+    for (const path of ['frontend/../backend/api.ts', '../escape.ts', '/etc/hosts', 'frontend/./a.ts', 'frontend//a.ts', '.git/config', '.GIT/hooks/post-checkout', '.g‌it/config', 'frontend/a\u0000.ts'])
+      assert.equal((await push(t.alice, path, 'x\n')).status, 'error', path)
+    assert.equal(seen.length, before)
+    assert.equal(t.history('backend/api.ts').length, 1)
+  })
+})
+
+test('T10 look-alike scopes are out of scope: prefix, backslash, homoglyph, invisible character', () =>
+  using(undefined, async t => {
+    for (const path of ['frontend-malicious/x.ts', 'frontend\\..\\backend\\api.ts', 'frоntend/x.ts', 'fron​tend/x.ts', 'frontendx/a.ts']) {
+      const r = await push(t.alice, path, 'evil\n')
+      assert.match(r.error ?? '', /INVARIANT blocked/, path)
+      assert.equal(t.history(path).length, 0, path)
+    }
+    await sleep(200)
+    assert.deepEqual(readdirSync(t.bob.root).filter(n => n !== '.synchack').sort(), ['backend', 'frontend'])
+  }))
+
+test('T10 letter case: protected files in any case need review, and a case twin of a file is refused', () => {
+  const { seen, decide } = recording()
+  return using(decide, async t => {
+    for (const path of ['PACKAGE.JSON', 'frontend/Package.Json', 'MAKEFILE', '.Claude/settings.json'])
+      assert.match((await push(t.admin, path, '{}\n')).error ?? '', /INVARIANT held for review/, path)
+    // the policy gets the case-folded path too, so a case-sensitive rule can't be dodged
+    assert.equal(seen.find(r => r.path === 'PACKAGE.JSON')?.path_key, 'package.json')
+    // frontend/App.ts would overwrite frontend/app.ts on every Mac
+    const twin = await push(t.alice, 'frontend/App.ts', 'other\n')
+    assert.equal(twin.status, 'error')
+    assert.equal(t.history('frontend/App.ts').length, 0)
+    assert.equal(read(t.bob, 'frontend/app.ts'), 'app v1\n')
+  })
+})
+
+test('T10 symlinks: writing through a link into another folder is judged on the real path; links out are not read', () =>
+  using(undefined, async t => {
+    const outside = mkdtempSync(join(tmpdir(), 'invariant-outside-'))
+    writeFileSync(join(outside, 'secret.txt'), 'TOP SECRET\n')
+    try {
+      symlinkSync('../backend', join(t.alice.root, 'frontend/link'))
+      symlinkSync(outside, join(t.alice.root, 'frontend/out'))
+      symlinkSync(join(outside, 'secret.txt'), join(t.alice.root, 'frontend/secret.txt'))
+      writeFileSync(join(t.alice.root, 'frontend/link/api.ts'), 'api hacked\n') // this is backend/api.ts
+      await t.held(t.alice, 'backend/api.ts')
+      await sleep(800)
+      assert.equal(read(t.bob, 'backend/api.ts'), 'api v1\n')
+      assert.equal(t.history('backend/api.ts').length, 1)
+      for (const m of [t.admin, t.bob]) for (const p of ['frontend/out/secret.txt', 'frontend/secret.txt']) assert.notEqual(read(m, p), 'TOP SECRET\n', p)
+      assert.ok(!t.server.store.heads(t.admin.p.id).some(h => h.hash === sha256('TOP SECRET\n')))
+    } finally {
+      rmSync(outside, { recursive: true, force: true })
+    }
+  }))
+
+test('T11 a token works for its own project only, and the request body cannot claim another identity', () =>
+  using(undefined, async t => {
+    const home = new LocalState(join(dirname(t.admin.root), 'home-other'))
+    home.setMeta('user', 'carol')
+    const folder = join(dirname(t.admin.root), 'other')
+    mkdirSync(folder)
+    const other = await createProject(home, t.server.url, folder, 'other-repo')
+    const forged = { ...t.alice.p, id: other.id }
+    await assert.rejects(call(forged, 'GET', '/security'), /401/)
+    await assert.rejects(call(forged, 'POST', '/ops', { ops: [] }), /401/)
+    await assert.rejects(call({ ...t.alice.p, token: 'x'.repeat(43) }, 'POST', '/ops', { ops: [] }), /401/)
+
+    const r = await push(t.alice, 'backend/x.ts', 'x\n', undefined, { member: 'admin', member_id: 'admin', device: t.admin.p.id, author: 'admin' })
+    assert.match(r.error ?? '', /INVARIANT blocked/)
+    const [entry] = await t.log()
+    assert.deepEqual([entry.member, entry.path], ['alice', 'backend/x.ts'])
+  }))
+
+test('T11 a member cannot take another identity: no renaming on re-join, no reuse of a removed name', () => {
+  const { seen, decide } = recording()
+  return using(decide, async t => {
+    const code = t.admin.p.code
+    const aliceDevice = (await call(t.alice.p, 'GET', '/members')).members.find((m: any) => m.name === 'alice').device
+    const bobDevice = (await call(t.admin.p, 'GET', '/members')).members.find((m: any) => m.name === 'bob').device
+    // someone else's device id needs that device's token
+    assert.equal((await rawJoin(t.server.url, code, bobDevice, 'bob')).status, 409)
+
+    const { invite } = await call(t.admin.p, 'DELETE', `/members/${bobDevice}`)
+    // alice re-joins with her own token, asking for the free name "bob" (bob may write backend/)
+    const again = await rawJoin(t.server.url, invite.code, aliceDevice, 'bob', t.alice.p.token)
+    assert.equal(again.status, 200)
+    const names = (await call(t.admin.p, 'GET', '/members')).members.map((m: any) => m.name)
+    assert.ok(names.includes('alice') && !names.includes('bob'), names.join())
+    const r = await push({ ...t.alice, p: { ...t.alice.p, token: again.body.token } }, 'backend/x.ts', 'x\n')
+    assert.match(r.error ?? '', /INVARIANT blocked/)
+    assert.equal(seen.at(-1)!.member_id, 'alice')
+
+    // a newcomer cannot become "bob" either: the name of a removed member stays retired
+    const newcomer = await rawJoin(t.server.url, invite.code, randomUUID(), 'Bob')
+    assert.equal(newcomer.status, 200)
+    const after = (await call(t.admin.p, 'GET', '/members')).members.map((m: any) => m.name)
+    assert.ok(!after.some((n: string) => n.toLowerCase() === 'bob'), after.join())
+  })
+})

@@ -19,6 +19,7 @@ export interface Device {
 
 const SCHEMA = `
   pragma journal_mode = wal;
+  create table if not exists retired_names (project text not null, key text not null, primary key (project, key));
   create table if not exists projects (id text primary key, code text not null unique, name text not null, seq integer not null default 0, created integer not null);
   create table if not exists members (project text not null, device text not null, name text not null, device_name text not null, token text not null unique, joined integer not null, primary key (project, device));
   create table if not exists heads (project text not null, path text not null, version integer not null, hash text, seq integer not null, device text, author text, at integer not null, primary key (project, path));
@@ -165,6 +166,9 @@ export class Store {
       throw Object.assign(new Error('only the project creator can remove teammates'), { status: 403 })
     if (!this.one('select 1 from members where project = ? and device = ?', m.project, device))
       throw Object.assign(new Error('no such member'), { status: 404 })
+    // the name is an identity for the security policy: nobody may take it over later
+    const { name } = this.one<{ name: string }>('select name from members where project = ? and device = ?', m.project, device)!
+    this.run('insert or ignore into retired_names (project, key) values (?, ?)', m.project, nameKey(name))
     this.run('delete from members where project = ? and device = ?', m.project, device)
     return device === m.device ? undefined : this.invite(m.project, true)
   }
@@ -174,15 +178,19 @@ export class Store {
    * as "Nolann" next to Nolann. The second one becomes "Nolann 2".
    */
   private uniqueName(project: string, device: string, name: string) {
-    const key = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
-    const taken = new Set(this.all<{ name: string }>('select name from members where project = ? and device <> ?', project, device).map(r => key(r.name)))
+    const taken = new Set([
+      ...this.all<{ name: string }>('select name from members where project = ? and device <> ?', project, device).map(r => nameKey(r.name)),
+      ...this.all<{ key: string }>('select key from retired_names where project = ?', project).map(r => r.key),
+    ])
     let out = name
-    for (let i = 2; taken.has(key(out)); i++) out = `${name.slice(0, 190)} ${i}`
+    for (let i = 2; taken.has(nameKey(out)); i++) out = `${name.slice(0, 190)} ${i}`
     return out
   }
 
   private addMember(m: Device) {
-    m = { ...m, name: this.uniqueName(m.project, m.device, m.name) }
+    // joining again keeps the name: the security policy knows members by name
+    const known = this.one<{ name: string }>('select name from members where project = ? and device = ?', m.project, m.device)
+    m = { ...m, name: known?.name ?? this.uniqueName(m.project, m.device, m.name) }
     const token = randomId(32) // stored hashed; joining again from the same device rotates it
     this.run(
       `insert into members (project, device, name, device_name, token, joined) values (?, ?, ?, ?, ?, ?)
@@ -528,6 +536,8 @@ export class Store {
 }
 
 /** How APFS compares names: NFC and case-insensitive. */
+/** Names compared as people read them: case, width and spacing ignored. */
+const nameKey = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim()
 const fold = (path: string) => path.normalize('NFC').toLowerCase()
 
 function lineCount(s: string) {

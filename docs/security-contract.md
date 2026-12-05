@@ -12,7 +12,8 @@ As implemented by the host in `synchack/server/gate.ts`. Base schema: section 3 
 | `workspace_id` | the project's name |
 | `member_id` | the member's display name, as chosen when joining |
 | `operation` | `create`, `modify`, `delete`. A rename is a delete plus a create |
-| `path` | canonical relative path |
+| `path` | canonical relative path, as the member spelled it |
+| `path_key` | `path` in lower case (NFC). On a Mac `PACKAGE.JSON` is `package.json`: **match rules on this field**, not on `path` |
 | `base_version` | `v<n>` of the current file (`v0` = new) |
 | `content_sha256` | hash of exactly what would be written; `null` for a delete |
 | `diff` | removed lines prefixed `-`, then added lines prefixed `+`; `null` if binary or over 8000 characters |
@@ -52,5 +53,5 @@ On approval the host sends the same change to `POST /v1/decisions` again. It pub
 
 ## Open points
 
-- `member_id` is a self-chosen name (unique within a project). A new joiner can take a name that is still free, so facts about `alice` apply to whoever joined as `alice`. A host-assigned id would be safer.
+- `member_id` is a self-chosen name, unique within a project (case, width and spacing ignored). A member keeps their name when they join again, and the name of a removed member is retired for good (a newcomer asking for `bob` becomes `bob 2`). Still open: the *first* person to join can pick any free name, so facts about `alice` apply to whoever joined first as `alice`. The admin checks the member list; a host-assigned id would be safer.
 - For an automatic `allow`, `policy_version` is not rechecked at commit time: a policy change while a decision is in flight is not detected.
