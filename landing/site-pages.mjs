@@ -79,7 +79,7 @@ export const pages = {
     downloadTitle: 'Run it from source.',
     downloadBody: 'There is no signed download yet. Clone the repository, then build the macOS app or run the gated host from the command line.',
     dlMacTitle: 'The macOS app',
-    dlMacBody: 'Needs macOS 14+, Swift 6.2 (Xcode) and Node.js 24+ on your PATH. The interface is in French.',
+    dlMacBody: 'Needs macOS 14+, Swift 6.2 (Xcode) and Node.js 24+ on your PATH.',
     dlHostTitle: 'The gated host, from the command line',
     dlHostBody: 'Starts the gated host, a mock decision service and three clients in a temp folder, plays the demo and checks what arrived.',
     dlGitTitle: 'Git and GitHub',
