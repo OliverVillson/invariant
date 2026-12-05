@@ -38,10 +38,13 @@ jobs:
       # A real Mac's name is short; give the runner one.
       - name: Short hostname for Bonjour
         run: sudo scutil --set HostName ci-mac && sudo hostname ci-mac && hostname
+      # The facts CLI test drives the Prolog engine; without swipl it skips.
+      - name: Install SWI-Prolog
+        run: brew install swi-prolog && swipl --version
       - name: Tests
         run: npm test
       - name: Git gate tests
-        run: node --test git/action/
+        run: node --test "git/action/*.test.ts"
 
   # The decision API (policy/service.py) on Bhavik's Prolog engine.
   policy:
