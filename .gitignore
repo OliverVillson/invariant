@@ -9,3 +9,5 @@ graphify-out/
 landing/downloads/*.zip
 .venv/
 __pycache__/
+agentdog/upstream/
+agentdog/models/
