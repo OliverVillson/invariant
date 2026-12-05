@@ -78,9 +78,11 @@ Works and tested (`cd synchack && npm test`, `scripts/demo.sh play`):
 - the macOS app: create and join TLS workspaces, follow requests, approve or reject held changes;
 - the git gate (`invariant-git`): `check`, a worktree per agent, `pre-push` (advisory) and `pre-receive`
   (enforcing) hooks, with an owner bypass for the server's own accounts;
-- the GitHub required check, run for real on a fork with the mock decision service: an in-scope PR passed, an
-  out-of-scope PR was blocked (and stayed blocked with the approval label), a protected file was held, passed
-  once the owner added `invariant-approved`, and was held again after a new push;
+- the GitHub required check with **nothing to host**: lanes, folders and protected paths live in
+  `.invariant/members.json`, and the Prolog rules run inside the job (rules-only). Run for real on a fork: an
+  in-lane PR passed, an out-of-lane PR was blocked (and stayed blocked with the approval label), a protected
+  folder was held, passed once the owner added `invariant-approved`, and was held again after a new push;
+- CI on every push: all test suites, the macOS build and the generated site (`.github/workflows/ci.yml`);
 - the decision service in containers with a mandatory token ([deploy/README.md](deploy/README.md)).
 
 Draft or in progress:
@@ -89,9 +91,22 @@ Draft or in progress:
   host is pointed at a decision service (`INVARIANT_DECISION_URL`).
 - `policy/` (Prolog decision service) and `agentdog/` (AgentDoG adapter) run on test data but are not yet
   validated by their owners. `invariant-policy/` is Bhavik's engine, wired in behind `policy/`.
-- The GitHub check has not yet run against the real (Prolog) decision service on GitHub, only the mock.
+- A protected *file* outside every lane (a root `package.json`) is blocked, not held: Bhavik's engine checks the
+  lane first. A protected *folder* is held for the owner. See [docs/threat-model.md](docs/threat-model.md).
 - The guard model: see Results. Treat it as research, not protection.
 - No signed build and no test between two physical machines yet.
+
+## Quick start on GitHub
+
+1. Add `.invariant/members.json` to the default branch (owner, one lane per agent: branch prefix, GitHub login,
+   folders; protected folders).
+2. Copy `.github/workflows/invariant-gate.yml` and `synchack/` into the repository, and make the `invariant-gate`
+   check required on the default branch. Public repositories also need an Actions policy that allows
+   `pull_request_target` for that workflow.
+3. Give each agent its own GitHub account and branch prefix (`invariant-git worktree add <agent>` locally). Never
+   give an agent the owner's token: whoever holds it can approve.
+
+Details: [docs/git.md](docs/git.md).
 
 ## Run it
 
