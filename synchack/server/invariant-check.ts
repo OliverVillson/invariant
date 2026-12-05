@@ -6,6 +6,8 @@ import type { DecisionRequest } from './gate.ts'
 
 const url = (process.argv[2] ?? 'http://127.0.0.1:8102').replace(/\/+$/, '')
 const token = process.env.INVARIANT_API_TOKEN
+// the workspace the service's facts know; demo.sh creates demo-repo
+const workspace = process.env.INVARIANT_CHECK_WORKSPACE ?? 'demo-repo'
 let failures = 0
 const ok = (what: string) => console.log(`OK      ${what}`)
 const ko = (what: string, why: string) => (failures++, console.log(`ÉCHEC   ${what}\n        ${why}`))
@@ -21,7 +23,7 @@ async function decide(fields: Partial<DecisionRequest>) {
   const req: DecisionRequest = {
     event_id: randomUUID(),
     org_id: 'demo-org',
-    workspace_id: 'invariant-check',
+    workspace_id: workspace,
     member_id: 'invariant-check-nobody',
     operation: 'create',
     path: 'notes/check.txt',
@@ -60,7 +62,7 @@ function wellFormed(what: string, a: Awaited<ReturnType<typeof decide>>) {
   return !problems.length
 }
 
-console.log(`Service de décision: ${url}\n`)
+console.log(`Service de décision: ${url} (espace ${workspace})\n`)
 
 try {
   const health = await get('/healthz')
