@@ -1,4 +1,4 @@
-// Entry point for .github/workflows/invariant-gate.yml. Exit 0 = check passes, anything else = fails.
+// Entry point for .github/workflows/gate.yml (the reusable gate; invariant-gate.yml calls it). Exit 0 = check passes, anything else = fails.
 // Inputs come only from the environment GitHub sets (GITHUB_*) plus the workflow's env: block.
 import { execFile } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
