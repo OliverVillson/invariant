@@ -5,6 +5,9 @@
 # gate code *from the PR*, so an agent could edit them to always pass. pull_request_target runs this file and
 # synchack/ from the repository's default branch. Public repos need an Actions policy allowing it (docs/git.md). The PR's commits are only fetched as git objects and diffed by the CLI;
 # nothing from the PR is checked out, installed or executed. Keep it that way when editing this file.
+#
+# Without the INVARIANT_DECISION_URL secret the decision service runs in this job, rules only: no hosted
+# infrastructure. The lanes are .invariant/members.json at the PR base sha (docs/git.md, "Quick start").
 name: invariant-gate
 
 on:
@@ -37,11 +40,63 @@ jobs:
         working-directory: synchack
         run: npm ci --ignore-scripts --no-audit --no-fund
 
+      # Two modes. With the INVARIANT_DECISION_URL secret: the hosted decision service (deploy/README.md),
+      # unchanged. Without it: the decision service runs inside this job, on 127.0.0.1, rules only (no detector),
+      # on facts written from .invariant/members.json at the PR base sha. Its code is policy/ and
+      # invariant-policy/ from this default-branch checkout; nothing from the PR head is installed or run.
+      - name: Choose the decision service
+        id: mode
+        env:
+          HOSTED_URL: ${{ secrets.INVARIANT_DECISION_URL }}
+        run: |
+          if [ -n "$HOSTED_URL" ]; then
+            echo "in_job=false" >> "$GITHUB_OUTPUT"
+            echo "| decision service: hosted (INVARIANT_DECISION_URL secret)"
+          else
+            echo "in_job=true" >> "$GITHUB_OUTPUT"
+            echo "| decision service: in this job, rules only (no INVARIANT_DECISION_URL secret)"
+          fi
+
+      - name: Install SWI-Prolog and the decision service
+        if: steps.mode.outputs.in_job == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends swi-prolog-nox
+          python3 -m venv "$RUNNER_TEMP/invariant-venv"
+          "$RUNNER_TEMP/invariant-venv/bin/pip" install --quiet --disable-pip-version-check -r deploy/requirements-decision.txt
+
+      # Lanes come from the trusted base commit, never from the PR head (same rev the gate reads members from).
+      # The facts file goes outside the checkout: the engine refuses one inside it.
+      - name: Write the lanes in members.json as Prolog facts
+        if: steps.mode.outputs.in_job == 'true'
+        working-directory: synchack
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git -C "$GITHUB_WORKSPACE" cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || git -C "$GITHUB_WORKSPACE" fetch --no-tags --quiet origin "$BASE_SHA"
+          node git/invariant-git.ts facts --repo "$GITHUB_WORKSPACE" --rev "$BASE_SHA" --out "$RUNNER_TEMP/invariant-facts.pl" 2>&1 | sed 's/^/| /'
+
+      - name: Start the decision service in this job (rules only)
+        if: steps.mode.outputs.in_job == 'true'
+        working-directory: policy
+        env:
+          INVARIANT_POLICY_FACTS: ${{ runner.temp }}/invariant-facts.pl
+          INVARIANT_REQUIRE_DETECTOR: '0'
+        run: |
+          nohup "$RUNNER_TEMP/invariant-venv/bin/uvicorn" service:app --host 127.0.0.1 --port 8102 > "$RUNNER_TEMP/invariant-service.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            health=$(curl -fsS http://127.0.0.1:8102/healthz 2>/dev/null) || health=
+            case "$health" in *'"ready":true'*'"require_detector":false'*) echo "| $health"; exit 0 ;; esac
+            sleep 1
+          done
+          echo "| the decision service did not become ready:"; sed 's/^/| /' "$RUNNER_TEMP/invariant-service.log"; exit 1
+
       # No ${{ }} in run: everything reaches the script through env and the event file GitHub writes.
       - name: Run the INVARIANT gate
         working-directory: synchack
         env:
-          INVARIANT_DECISION_URL: ${{ secrets.INVARIANT_DECISION_URL }}
+          INVARIANT_DECISION_URL: ${{ steps.mode.outputs.in_job == 'true' && 'http://127.0.0.1:8102' || secrets.INVARIANT_DECISION_URL }}
+          INVARIANT_REQUIRE_DETECTOR: ${{ steps.mode.outputs.in_job == 'true' && '0' || '' }}
           INVARIANT_API_TOKEN: ${{ secrets.INVARIANT_API_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node git/action/run.ts
