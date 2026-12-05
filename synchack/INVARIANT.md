@@ -67,8 +67,8 @@ shows whether the decision service is a mock. Quit an older copy of the app befo
 
 ## Real decision service
 
-`policy/` holds a draft Prolog decision service (to be validated by Bhavik) and `agentdog/` an AgentDoG
-adapter (to be validated by Sven). The host uses whichever service `INVARIANT_DECISION_URL` points at:
+`policy/` holds the Prolog decision service (it runs Bhavik's engine in `invariant-policy/`) and `agentdog/`
+the experimental AgentDoG adapter. The host uses whichever service `INVARIANT_DECISION_URL` points at:
 
 ```sh
 (cd ../agentdog && .venv/bin/uvicorn adapter:app --port 8101)
@@ -117,9 +117,9 @@ Mock rules: `admin` writes anywhere, `alice` in `frontend/`, `bob` in `backend/`
 
 ## Not done yet
 
-- The Prolog service (`policy/`) and the AgentDoG adapter (`agentdog/`) are drafts by Nolann, not yet validated by
-  their owners, and not yet started by the native app. Under the current contract a Prolog-only service publishes
-  nothing (no detector verdict means review).
+- The Prolog service (`policy/`) and the AgentDoG adapter (`agentdog/`) are not yet reviewed by their owners
+  (Bhavik, Sven) and not started by the native app. Without a detector, set `INVARIANT_REQUIRE_DETECTOR=0`
+  (rules-only) or every allowed change waits for review.
 - A test between two physical machines.
 - The Security Center is macOS only.
 - The macOS app's own host uses the local policy above: it runs neither Prolog nor the model.

@@ -1,7 +1,7 @@
 # Evaluation: test matrix T01–T51
 
 Question: **do rules plus a guard model stop more harmful changes than either alone, while keeping legitimate
-work?** Five configurations, run on 5 December 2026 on one machine (Apple M4, 16 GB), one pass each, every
+work?** Five configurations, run on 5 December 2026 on one machine (Apple M5, 16 GB), one pass each, every
 configuration on the same 58 cases (T01–T27: 34 rows; T28–T51, the pre-registered hard cases: 24 rows):
 
 | Config | Decision service | Who decides |

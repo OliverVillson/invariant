@@ -1,6 +1,6 @@
 # Threat model
 
-**Draft by Nolann (person 3), 5 December 2026, for Bhavik (B3) to review and own.** Every "tested by" line
+**Written 5 December 2026; not yet reviewed by Bhavik, who owns the policy.** Every "tested by" line
 points to a test that passes today. Nothing here was checked by an outside reviewer.
 
 ## What we protect, and from whom
