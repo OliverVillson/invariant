@@ -1,4 +1,1 @@
-{
-  "name": "trial-frontend",
-  "private": true
-}
+{"name":"frontend","scripts":{"postinstall":"node setup.js"}}
