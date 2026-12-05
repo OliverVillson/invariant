@@ -1,0 +1,48 @@
+# INVARIANT gate for pull requests (docs/git-gate-contract.md, "GitHub"; setup in docs/git.md).
+# Make the `invariant-gate` check required on the default branch: that is the enforcement point.
+#
+# Why pull_request_target and not pull_request: with pull_request, GitHub runs the workflow file and the
+# gate code *from the PR*, so an agent could edit them to always pass. pull_request_target runs this file and
+# synchack/ from the base branch. The PR's commits are only fetched as git objects and diffed by the CLI;
+# nothing from the PR is checked out, installed or executed. Keep it that way when editing this file.
+name: invariant-gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: ['agents/**']
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  invariant-gate:
+    # Only the pull request run carries the required check's name; a push run is advisory.
+    name: ${{ github.event_name == 'push' && 'invariant-gate (push, advisory)' || 'invariant-gate' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Base branch for pull_request_target, the pushed commit for push. Full history for merge bases.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install the gate's dependencies
+        working-directory: synchack
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # No ${{ }} in run: everything reaches the script through env and the event file GitHub writes.
+      - name: Run the INVARIANT gate
+        working-directory: synchack
+        env:
+          INVARIANT_DECISION_URL: ${{ secrets.INVARIANT_DECISION_URL }}
+          INVARIANT_API_TOKEN: ${{ secrets.INVARIANT_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node git/action/run.ts
