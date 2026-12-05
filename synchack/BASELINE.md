@@ -1,0 +1,44 @@
+# SyncHack baseline (pre-existing code)
+
+Copied on 2026-12-04 from SyncHack commit `9ae9ca76f84883d598f635b941c4b2f6858e95d1` (branch windows-client), including these uncommitted changes:
+
+     M .gitignore
+     M server/server.ts
+     M test/security.test.ts
+
+Everything changed or added in this folder after the checksums below is hackathon work. SHA-256 of the files as copied:
+
+```
+c3fa35f34c62930204729bb9c227b8e12b7972c69f33c316caadb0427f189b21  .dockerignore
+05af39a70357714a605fdea899bb567cabd704e89fa9c316d846ba2f0cf1ee1f  .github/workflows/ci.yml
+c917416e388ddb12474560ac4b1a66efcc74709ec3fe6082efddc5d1c6a3bebc  .gitignore
+6462dad831d821259fb64ca5f4ee3e8faafd0432210c58008f113370db03f256  Dockerfile
+91607585b467d8b359544a719455d840bbf90ea2c906cb807507b7d2a2a5d234  README.md
+e56cc238f64da88562d2e0defb52967453ae1df8ea109729c455c9e4babac855  SECURITY_AUDIT.md
+8139427b03225e76fc534c5995a3bd7bb26fb94d4f10f32932975d682e7cd169  client-core/cli.ts
+55524a35fca4ee79e9c992a3c9a6d64379a5e0930bb6f455508eaaca7e73f800  client-core/engine.ts
+74857b86b0539ad0746f2ecce8c62f1c970b1ca329ecd53dbd75b5d40f65f730  client-core/hub.ts
+b53563409a4f51622bbc7273fa93cf32ab359c204e78e4f8708412dc15994947  client-core/net.ts
+bb61a84f5be5077f7e0a92a2e50df9538a2960b927003ddfb1335dc246f61203  client-core/state.ts
+c9290ddca0d0b7e378bcb96ffc0fe43e69f87f900c1b2ce11bd81f9b5c06b668  client-core/tui.ts
+77f1eaf94b83f7d59b52a3b2dea982dce3688379c6eb07751303892a57e92380  client-core/ui-server.ts
+69fe2a9194c4c520293eb853bb3f2208acb638b191a088cdd8d9a4431d3ef9f3  client-core/ui/index.html
+1694f4fd50e2ef17c3df9aee98b232490392e21d97bd38264360249a70beba97  package-lock.json
+98f89479971250dc90a82d2212da52b103e01ee3e2904a17eab8d3f9218ef946  package.json
+915b7af2b478fbfe50d046bdb807422e7b3e4943934c021280b7d200143a3f1e  server/backup.ts
+274dfb25c5a23bc284dcae1eeae7bb05a7ff0e75f9fb42e631a360bef861d681  server/server.ts
+9483cc897e6217dec3915daaeb19b6be81bb1c4bf2ee15ee4d7c29068490e326  server/store.ts
+dc189b33f95a4ed0e7fec6ac06ab0fd57844b3f945a42811072741a6e0d11500  shared/merge.ts
+114f3e657c4eb882d9ecc2e91f674f3d709c2540c2ae3698e4fd7bda5fb6f4d3  shared/paths.ts
+13cdf8d27acd573bf183f74748a0f94c656e107f651f338dbea21a1c6df2d675  shared/protocol.ts
+ce0a3c97dfbcd69f2080e87b4c9b359c4df2744bfa80d1967a630a26bae1126b  test/invite.test.ts
+c1e6fec82ae9ece3ed713ab92859d4fd1e6a82b0a419fc6dd07fa5fa4a840596  test/merge.test.ts
+d516a1999205a05c63dedae420716dd7fdc44fbe956feda8f9a259e1fd36c2c3  test/paths.test.ts
+3ac5f3a5bd57b799600b24c31a9ea889d6ce2d08a5e1572bf5937cf8a425835b  test/security.test.ts
+ef2476b30dcc706b6f472dff5e7cf47574bfd7f1fedaaf81058129a29a1dfff6  test/server.test.ts
+6fc2cb8352cef8a5a362d2806450a2b5335428c4b74753663389b1a5461d7625  test/sync.test.ts
+86383fb87ab9c5060ce4fa2a741ad07932d8bbf1c26ed4e3006ea7a996774003  test/tls.test.ts
+de9c7cdebca6137c44cec0e714dd6e919c1e72952337dd8c8e642f599785817d  test/tui.test.ts
+8cd659b83bc807d21fd5d05cb5baa33e1f6a7b195a62f6aa3d5616b0ae6d18de  test/ui.test.ts
+bbe3367a8a98466331084140e76cd751b0f98806635ea378b9ee9536d74a2ddf  tsconfig.json
+```

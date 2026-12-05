@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INVARIANT · Charte graphique</title>
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--color-canvas);
+      color: var(--color-text);
+      font: 1rem/1.6 var(--font-sans);
+    }
+    a { color: var(--color-accent); text-underline-offset: .22em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    p { margin: 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.05; letter-spacing: -.035em; }
+    img { display: block; max-width: 100%; height: auto; }
+    figure { margin: 0; }
+    code { font: .9em var(--font-mono); }
+    main { max-width: 76rem; margin-inline: auto; padding-inline: clamp(1.25rem, 5vw, 4.5rem); }
+    .meta, .swatch, .tag {
+      font: .78rem/1.45 var(--font-mono);
+      letter-spacing: .025em;
+    }
+    .meta { color: var(--color-muted-text); }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-8);
+      align-items: end;
+      padding-block: clamp(2.5rem, 7vw, 5.5rem) var(--space-12);
+    }
+    .hero h1 {
+      max-width: 14ch;
+      margin-block: var(--space-4) var(--space-6);
+      font-size: clamp(2.55rem, 6vw, 5.6rem);
+      font-weight: 580;
+      line-height: .96;
+      text-wrap: balance;
+    }
+    .hero p:last-child { max-width: 47ch; }
+    .hero img { width: 100%; margin-bottom: var(--space-2); }
+    section { border-top: 1px solid var(--color-divider); padding-block: var(--space-8) var(--space-12); }
+    .heading { margin-bottom: var(--space-6); }
+    .heading h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin-bottom: var(--space-3); }
+    .heading p { max-width: 67ch; }
+    .grid-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+    .grid-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    .palette {
+      display: flex;
+      flex-direction: column;
+      background: var(--sample-paper);
+      border: 1px solid var(--color-divider);
+      padding: var(--space-4);
+    }
+    .palette h3 { font-size: 1.2rem; margin-bottom: var(--space-2); }
+    .palette p { font-size: .9rem; }
+    .palette .meta { color: var(--sample-accent); margin-bottom: var(--space-2); }
+    .palette p:not(.meta, .swatch) { margin-bottom: var(--space-4); }
+    .palette-recommended { --sample-paper: var(--ivory); --sample-ink: var(--ink); --sample-accent: var(--cobalt); }
+    .palette-jade { --sample-paper: #edf4f1; --sample-ink: #142523; --sample-accent: #09756a; }
+    .palette-copper { --sample-paper: #f5ebdd; --sample-ink: #2b211b; --sample-accent: #9f462a; }
+    .palette-preview {
+      display: grid;
+      grid-template-columns: 2fr 1fr .65fr;
+      margin-top: auto;
+      height: 3.8rem;
+      border: 1px solid var(--color-divider);
+    }
+    .palette-preview span:nth-child(1) { background: var(--sample-paper); }
+    .palette-preview span:nth-child(2) { background: var(--sample-ink); }
+    .palette-preview span:nth-child(3) { background: var(--sample-accent); }
+    .swatch { display: block; margin-top: var(--space-2); font-size: .72rem; color: var(--color-text); }
+    .roles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-block: 1px solid var(--color-divider);
+      margin-top: var(--space-6);
+    }
+    .roles div { padding: var(--space-3) var(--space-4); }
+    .roles div + div { border-left: 1px solid var(--color-divider); }
+    .roles dt { font-weight: 650; }
+    .roles dd { margin: 0; font-size: .92rem; }
+    .wordmark-panel {
+      display: grid;
+      place-items: center;
+      padding: var(--space-8);
+      min-height: 10rem;
+      border: 1px solid var(--color-divider);
+    }
+    .wordmark-panel img { width: 100%; }
+    .wordmark-panel.inverse {
+      background: var(--color-inverse-canvas);
+      color: var(--color-inverse-text);
+      border-color: var(--color-inverse-canvas);
+    }
+    .wordmark-panel.inverse img {
+      filter: brightness(0) invert(96%) sepia(8%) saturate(290%) hue-rotate(340deg) brightness(99%);
+    }
+    figcaption { margin-top: var(--space-2); font-size: .88rem; color: var(--color-muted-text); }
+    .application { border: 1px solid var(--color-divider); padding: var(--space-6); background: var(--color-surface); }
+    .application h3 { font-size: clamp(1.4rem, 3vw, 2rem); margin-bottom: var(--space-4); }
+    .application .meta { margin-bottom: var(--space-3); }
+    .application p { max-width: 40ch; }
+    .application img { width: 100%; margin-top: var(--space-4); }
+    .status-list { padding: 0; list-style: none; margin-block: var(--space-4) 0; }
+    .status-list li {
+      display: grid;
+      grid-template-columns: 5.5rem 1fr;
+      align-items: center;
+      gap: var(--space-3);
+      padding-block: var(--space-3);
+      border-top: 1px solid var(--color-divider);
+    }
+    .tag { display: inline-block; font-weight: 650; padding: var(--space-1) var(--space-2); width: fit-content; }
+    .allow { background: var(--status-allow-surface); color: var(--status-allow-text); }
+    .review { background: var(--status-review-surface); color: var(--status-review-text); }
+    .block { background: var(--status-block-surface); color: var(--status-block-text); }
+    .type { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
+    .type p { max-width: 68ch; }
+    .type a { width: fit-content; }
+    .assets { padding: 0; list-style: none; margin: 0; }
+    .assets li { padding-block: var(--space-3); border-top: 1px solid var(--color-divider); }
+    .assets a { font-weight: 620; }
+    .board { margin-top: var(--space-6); }
+    .board img { width: 100%; border: 1px solid var(--color-divider); }
+    footer { border-top: 1px solid var(--color-divider); padding-block: var(--space-6) var(--space-12); font-size: .9rem; }
+    @media (max-width: 48rem) {
+      .hero, .grid-three, .grid-two, .roles { grid-template-columns: 1fr; }
+      .hero { gap: var(--space-4); }
+      .hero img { max-width: 25rem; }
+      .roles div + div { border-left: 0; border-top: 1px solid var(--color-divider); }
+      .wordmark-panel { min-height: 7rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <div>
+        <p class="meta">Charte graphique · v1</p>
+        <h1>Le point de contrôle</h1>
+        <p>La coupe oblique du logo 12 revient dans les schémas et les supports de présentation. Elle situe le seuil entre une modification locale et sa synchronisation avec l’équipe.</p>
+      </div>
+      <img src="INVARIANT-logo-12-encre.png" alt="INVARIANT, lettrage allongé avec une coupe oblique dans chaque I" width="2172" height="724">
+    </header>
+
+    <section aria-labelledby="palettes">
+      <div class="heading">
+        <h2 id="palettes">Trois palettes</h2>
+        <p>Chaque palette associe une surface claire, une encre dense et un seul accent. L’écart de luminosité sert la lecture. La température de la palette change le ton de l’ensemble.</p>
+      </div>
+      <div class="grid-three">
+        <article class="palette palette-recommended">
+          <p class="meta">Direction recommandée</p>
+          <h3>Ivoire / Cobalt</h3>
+          <p>L’ivoire évoque le papier d’une publication. Le bleu froid et saturé attire l’œil vers le contrôle ou la sélection.</p>
+          <div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="swatch">#F5F2EA · #101420 · #2448DB</p>
+        </article>
+        <article class="palette palette-jade">
+          <h3>Brume / Jade</h3>
+          <p>Des neutres légèrement verts et un accent jade donnent aux écrans un ton plus calme, proche d’un outil de supervision.</p>
+          <div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="swatch">#EDF4F1 · #142523 · #09756A</p>
+        </article>
+        <article class="palette palette-copper">
+          <h3>Sable / Cuivre</h3>
+          <p>Une gamme chaude et minérale donne au pitch un caractère plus imprimé et rapproche l’interface des tons d’alerte.</p>
+          <div class="palette-preview" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="swatch">#F5EBDD · #2B211B · #9F462A</p>
+        </article>
+      </div>
+      <dl class="roles">
+        <div><dt>Ivoire <code>#F5F2EA</code></dt><dd>Fonds du README, des schémas et des slides.</dd></div>
+        <div><dt>Encre <code>#101420</code></dt><dd>Logo, texte, couvertures sombres.</dd></div>
+        <div><dt>Cobalt <code>#2448DB</code></dt><dd>Seuil, liens et sélection active. Sur fond encre, bleu clair <code>#9EAEFF</code>.</dd></div>
+      </dl>
+      <p class="meta">Contrastes calculés sur l’ivoire. Encre 16,42:1. Cobalt 6,21:1.</p>
+    </section>
+
+    <section aria-labelledby="logo">
+      <div class="heading">
+        <h2 id="logo">Logo et typographie</h2>
+        <p>Le mot-symbole 12 reste long et aéré. Le dessin des deux I donne le motif. Pour les petits formats, vérifier que les deux entailles restent visibles.</p>
+      </div>
+      <div class="grid-two">
+        <figure>
+          <div class="wordmark-panel">
+            <img src="INVARIANT-logo-12-encre.png" alt="Logo INVARIANT encre" width="2172" height="724">
+          </div>
+          <figcaption>Encre sur ivoire.</figcaption>
+        </figure>
+        <figure>
+          <div class="wordmark-panel inverse">
+            <img src="INVARIANT-logo-12-encre.png" alt="Logo INVARIANT clair sur fond encre" width="2172" height="724">
+          </div>
+          <figcaption>Ivoire sur encre, aperçu du rendu inversé.</figcaption>
+        </figure>
+      </div>
+      <div class="type">
+        <p><strong>IBM Plex Sans</strong> pour les titres, le texte et les libellés, <strong>IBM Plex Mono</strong> pour les chemins, les règles et les décisions. Cet aperçu utilise les polices système si Plex n’est pas installé. <a href="https://github.com/IBM/plex">Famille IBM Plex</a>.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="exemples">
+      <div class="heading">
+        <h2 id="exemples">Applications</h2>
+        <p>Des compositions sur grille, des filets fins et une coupe placée là où l’action est examinée. Les maquettes reprennent l’anglais du projet.</p>
+      </div>
+      <div class="grid-two">
+        <article class="application">
+          <p class="meta">README et présentation</p>
+          <h3 lang="en">Policy before sync.</h3>
+          <p>Une composition d’ouverture. Le motif traverse la page, et le segment cobalt signale la voie qui peut se poursuivre.</p>
+          <img src="INVARIANT-motif-seuil.png" alt="Lignes interrompues à la même diagonale, dont une reprend en cobalt" width="2172" height="724">
+        </article>
+        <article class="application">
+          <p class="meta">Exemple d’interface · données fictives</p>
+          <h3 lang="en">Sync activity</h3>
+          <ul class="status-list">
+            <li><span class="tag allow">ALLOW</span><span>Modification synchronisée</span></li>
+            <li><span class="tag review">REVIEW</span><span>En attente de revue humaine</span></li>
+            <li><span class="tag block">BLOCK</span><span>Modification bloquée</span></li>
+          </ul>
+        </article>
+      </div>
+      <figure class="board">
+        <img src="INVARIANT-direction-ivoire-cobalt.png" alt="Planche Ivoire et Cobalt avec couverture de pitch, logo inversé et aperçu du journal d’activité" width="1536" height="1024" loading="lazy">
+        <figcaption>Maquette de direction artistique. Les valeurs de référence figurent dans les palettes et dans le fichier CSS.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="assets">
+      <div class="heading"><h2 id="assets">Fichiers</h2></div>
+      <ul class="assets">
+        <li><a href="INVARIANT-logo-12-encre.png" download>Logo 12 encre</a> · PNG transparent, redessiné à partir de la version sélectionnée.</li>
+        <li><a href="INVARIANT-motif-seuil.png" download>Motif du seuil</a> · PNG transparent pour bannières et slides.</li>
+        <li><a href="INVARIANT-direction-ivoire-cobalt.png" download>Planche de direction artistique</a> · PNG avec les applications.</li>
+        <li><a href="tokens.css" download>Couleurs et typographie</a> · Variables CSS pour réutiliser les valeurs de la charte.</li>
+        <li><a href="../logos/INVARIANT-52F3-11-15-proportions.png">Planche de sélection</a> · Le logo 12 de référence.</li>
+      </ul>
+    </section>
+
+    <footer><a href="../../README.md">README du projet</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">W3C · Contraste du texte</a></footer>
+  </main>
+</body>
+</html>

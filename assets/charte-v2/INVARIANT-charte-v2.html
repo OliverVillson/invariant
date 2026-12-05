@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>INVARIANT · Direction artistique v2</title>
+  <link rel="stylesheet" href="../charte-v1/tokens.css">
+  <link rel="stylesheet" href="space-grotesk.css">
+  <style>
+    :root {
+      --font-display: "Space Grotesk", system-ui, sans-serif;
+      --cover-canvas: #080d19;
+      --cover-muted: #d7dce9;
+      --page-gutter: clamp(1.25rem, 5vw, 5.5rem);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--color-canvas);
+      color: var(--color-text);
+      font: 1rem/1.6 var(--font-display);
+    }
+    img { display: block; width: 100%; height: auto; }
+    a { color: var(--color-accent); text-underline-offset: .22em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    p, figure, h1, h2, h3 { margin: 0; }
+    h1, h2, h3 { line-height: 1.03; font-weight: 500; letter-spacing: -.05em; }
+    code { font: .78rem var(--font-mono); }
+    .cover {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      align-items: center;
+      min-height: 35rem;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: var(--cover-canvas);
+      color: var(--color-inverse-text);
+    }
+    .cover-art, .cover::after { position: absolute; inset: 0; height: 100%; width: 100%; }
+    .cover-art { z-index: -2; object-fit: cover; object-position: 65% center; }
+    .cover::after {
+      z-index: -1;
+      content: "";
+      background: linear-gradient(90deg, rgb(8 13 25 / .98) 0%, rgb(8 13 25 / .92) 25%, rgb(8 13 25 / .63) 39%, transparent 65%);
+    }
+    .cover-content {
+      padding: clamp(2.5rem, 7vw, 7rem);
+      padding-block-start: clamp(3rem, 9vw, 8rem);
+      max-width: 56rem;
+    }
+    .cover-logo {
+      width: clamp(10rem, 23vw, 16rem);
+      aspect-ratio: 8.5;
+      object-fit: cover;
+      margin-bottom: clamp(2.5rem, 5vw, 5rem);
+      filter: brightness(0) invert(96%) sepia(8%) saturate(290%) hue-rotate(340deg) brightness(99%);
+    }
+    .cover h1 { font-size: clamp(3.2rem, 6.55vw, 6.75rem); font-weight: 500; line-height: .96; }
+    .cover h1 span { display: block; }
+    .cover p {
+      color: var(--cover-muted);
+      margin-top: clamp(1.25rem, 3vw, 2rem);
+      max-width: 29ch;
+      font-size: clamp(1rem, 1.8vw, 1.35rem);
+    }
+    main { max-width: 92rem; margin-inline: auto; padding: 0 var(--page-gutter); }
+    section { padding-block: clamp(2.75rem, 6vw, 6rem); border-bottom: 1px solid var(--color-divider); }
+    .intro, .type-spec, .assets { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: var(--space-8); }
+    .intro > p, .type-spec > p { align-self: end; max-width: 51ch; }
+    h2 { font-size: clamp(2.15rem, 4.65vw, 4.3rem); max-width: 18ch; }
+    h3 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+    .gallery { max-width: 62rem; margin-top: var(--space-8); }
+    .gallery img { aspect-ratio: 16 / 10; object-fit: cover; background: var(--color-surface); }
+    .gallery figcaption { display: grid; gap: var(--space-1); padding-block: var(--space-4) var(--space-1); }
+    .gallery .detail { max-width: 48ch; font-size: .95rem; }
+    .sample {
+      margin-top: var(--space-8);
+      padding: clamp(1.25rem, 4vw, 3.75rem);
+      border: 1px solid var(--color-divider);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, .72fr);
+      align-items: end;
+      gap: var(--space-8);
+    }
+    .sample .titrage {
+      font-weight: 500;
+      font-size: clamp(2.25rem, 6vw, 5rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+      max-width: 12ch;
+    }
+    .sample .legende-typo { margin-top: var(--space-3); font: .8rem/1.45 var(--font-mono); color: var(--color-muted-text); }
+    .swatches { display: grid; grid-template-columns: 2fr 1.4fr 1fr; min-width: 0; }
+    .swatches > div { min-height: 5.5rem; display: flex; padding: .65rem; align-items: end; }
+    .swatch-ivory { border: 1px solid var(--color-divider); background: var(--ivory); }
+    .swatch-ink { background: var(--ink); color: var(--ivory); }
+    .swatch-blue { background: var(--cobalt); color: var(--ivory); }
+    .assets { align-items: start; }
+    .assets h2 { font-size: clamp(1.9rem, 4vw, 3.4rem); }
+    .assets ul { margin: 0; padding: 0; list-style: none; }
+    .assets li { border-top: 1px solid var(--color-divider); padding-block: var(--space-3); }
+    .assets li a { font-weight: 500; }
+    footer { display: flex; flex-wrap: wrap; column-gap: var(--space-6); row-gap: var(--space-2); padding-block: var(--space-6) var(--space-12); font-size: .89rem; }
+    @media (max-width: 50rem) {
+      .intro, .type-spec, .sample, .assets { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+      .cover { min-height: min(41rem, 145vw); aspect-ratio: auto; }
+      .cover-art { object-position: 56% center; }
+      .cover::after { background: linear-gradient(90deg, rgb(8 13 25 / .98), rgb(8 13 25 / .77) 53%, rgb(8 13 25 / .18)); }
+      .cover-content { padding: clamp(1.25rem, 6vw, 3.5rem); }
+      .cover h1 { font-size: clamp(2.35rem, 13.1vw, 4.5rem); }
+      .cover-logo { margin-bottom: clamp(1.75rem, 6vw, 3.2rem); }
+    }
+  </style>
+</head>
+<body>
+  <header class="cover" id="couverture">
+    <img class="cover-art" src="INVARIANT-seuil-couverture.png" alt="" width="1672" height="941">
+    <div class="cover-content">
+      <img class="cover-logo" src="../charte-v1/INVARIANT-logo-12-encre.png" alt="INVARIANT" width="2172" height="724">
+      <h1 lang="en"><span>Control what</span> <span>syncs.</span></h1>
+      <p lang="en">A policy gate for shared changes.</p>
+    </div>
+  </header>
+  <main>
+    <section aria-labelledby="titre-seuil">
+      <div class="intro">
+        <h2 id="titre-seuil">Un seuil taillé dans la matière</h2>
+        <p>La coupe des deux I devient un détail d’assemblage. Les lames en graphite représentent les changements proposés, et un passage cobalt matérialise le contrôle avant synchronisation. Les images sont des rendus de marque.</p>
+      </div>
+      <div class="gallery">
+        <figure>
+          <img src="INVARIANT-seuil-macro.png" alt="Gros plan du chanfrein entre deux plaques graphite bordées de cobalt" width="1672" height="941">
+          <figcaption>
+            <h3>La coupe</h3>
+            <p class="detail">Un détail macro pour une ouverture de section ou une bannière.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section aria-labelledby="titre-typo">
+      <div class="type-spec">
+        <h2 id="titre-typo">Titrage et palette</h2>
+        <p>Space Grotesk Medium donne au titre un dessin plus angulaire et une graisse plus légère. Le cobalt reste ponctuel. L’ivoire sert les vues explicatives, et l’encre donne de la profondeur à la couverture.</p>
+      </div>
+      <div class="sample">
+        <div>
+          <p class="titrage" lang="en">Control what syncs.</p>
+          <p class="legende-typo">Space Grotesk 500 · titrage</p>
+        </div>
+        <div class="swatches" aria-label="Palette Ivoire, Encre, Cobalt">
+          <div class="swatch-ivory"><code>#F5F2EA</code></div>
+          <div class="swatch-ink"><code>#101420</code></div>
+          <div class="swatch-blue"><code>#2448DB</code></div>
+        </div>
+      </div>
+    </section>
+    <section class="assets" aria-labelledby="titre-fichiers">
+      <h2 id="titre-fichiers">Fichiers réutilisables</h2>
+      <ul>
+        <li><a href="INVARIANT-couverture-v2.png" download>Couverture composée</a> · PNG 16:9 avec logo et titrage.</li>
+        <li><a href="INVARIANT-seuil-couverture.png" download>Visuel de couverture</a> · Graphite et cobalt.</li>
+        <li><a href="INVARIANT-seuil-macro.png" download>Visuel macro</a> · Coupe sur fond ivoire.</li>
+        <li><a href="space-grotesk.css" download>Police intégrée au CSS</a> · <a href="Space-Grotesk-OFL.txt">Licence</a>.</li>
+      </ul>
+    </section>
+    <footer>
+      <a href="../charte-v1/INVARIANT-charte-v1.html">Charte et couleurs v1</a>
+      <a href="https://github.com/floriankarsten/space-grotesk">Space Grotesk</a>
+    </footer>
+  </main>
+</body>
+</html>

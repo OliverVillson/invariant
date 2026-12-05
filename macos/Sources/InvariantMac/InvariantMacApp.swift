@@ -1,0 +1,77 @@
+import AppKit
+import SwiftUI
+
+@main
+struct InvariantMacApp: App {
+    @State private var host = Host()
+
+    var body: some Scene {
+        Window("INVARIANT", id: "workspaces") {
+            WorkspaceView()
+                .frame(minWidth: 830, minHeight: 600)
+                .tint(Brand.accent)
+        }
+        .defaultSize(width: 1240, height: 800)
+
+        Window("Journal de sécurité", id: "activity") {
+            ActivityView(host: host)
+                .frame(minWidth: 970, minHeight: 610)
+                .tint(Brand.accent)
+                .task { await host.watch() }
+        }
+        .defaultSize(width: 1240, height: 760)
+    }
+}
+
+enum Brand {
+    static let canvas = adaptive(light: 0xF5F2EA, dark: 0x151A26)
+    static let surface = adaptive(light: 0xFFFCF6, dark: 0x1B2230)
+    static let ink = adaptive(light: 0x101420, dark: 0xF5F2EA)
+    static let muted = adaptive(light: 0x5D6576, dark: 0xAEB8CD)
+    static let rule = adaptive(light: 0xD7D9DE, dark: 0x3B4353)
+    static let accent = adaptive(light: 0x2448DB, dark: 0x9EAEFF)
+    static let hero = Color(nsColor: rgb(0x101420))
+    static let paper = Color(nsColor: rgb(0xF5F2EA))
+
+    static func status(_ decision: Decision) -> (foreground: Color, background: Color) {
+        switch decision {
+        case .allow: (adaptive(light: 0x176344, dark: 0xA0DFC0), adaptive(light: 0xE7F2E9, dark: 0x203932))
+        case .review: (adaptive(light: 0x805108, dark: 0xF4C985), adaptive(light: 0xF8EBD3, dark: 0x483925))
+        case .block: (adaptive(light: 0x9C2E39, dark: 0xFFADB3), adaptive(light: 0xF8E7E8, dark: 0x4A2C36))
+        }
+    }
+
+    static let wordmark = asset("wordmark")
+    static let cover = asset("seuil")
+
+    private static func asset(_ name: String) -> NSImage? {
+        let packaged = Bundle.main.resourceURL?
+            .appendingPathComponent("InvariantMac_InvariantMac.bundle")
+            .appendingPathComponent("BrandAssets")
+            .appendingPathComponent(name)
+            .appendingPathExtension("png")
+        if let packaged, let image = NSImage(contentsOf: packaged) { return image }
+
+        guard let url = Bundle.module.url(
+            forResource: name,
+            withExtension: "png",
+            subdirectory: "BrandAssets"
+        ) else { return nil }
+        return NSImage(contentsOf: url)
+    }
+
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            rgb(appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)
+        })
+    }
+
+    private nonisolated static func rgb(_ hex: UInt32) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat((hex >> 16) & 255) / 255,
+            green: CGFloat((hex >> 8) & 255) / 255,
+            blue: CGFloat(hex & 255) / 255,
+            alpha: 1
+        )
+    }
+}
